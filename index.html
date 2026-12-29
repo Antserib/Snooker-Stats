@@ -12,7 +12,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <title>MySnookerJourney — v4.7</title>
+    <title>MySnookerJourney — v4.8</title>
     <style>
         /* ================= RESET & SAFE FULL-HEIGHT LAYOUT ================= */
         *, *::before, *::after {
@@ -893,7 +893,7 @@
             <button id="home-settings" class="metallic-btn">settings</button>
             <button id="home-instructions" class="metallic-btn">instructions</button>
             <div class="home-footer-note">
-                Offline-ready • Local storage autosave • v4.7
+                Offline-ready • Local storage autosave • v4.8
             </div>
         </section>
 
@@ -1237,6 +1237,7 @@
                     <li><strong>Snooker Escapes:</strong> Tap <strong>Escape</strong> after a snooker. A failed escape takes you straight to the <strong>Record Foul</strong> popup.</li>
                     <li><strong>Foul Points:</strong> Normal fouls give points to everyone else in 3/4-player games (opposing team in 2v2). For failed escapes, choose at match setup whether points go only to the player who laid the snooker, or to everyone else.</li>
                     <li><strong>Foul Attempts:</strong> In the Record Foul popup, select what the player was attempting — safety, pot, long pot or snooker escape — and the foul counts against that stat (failed safety / missed pot / missed long pot / failed escape).</li>
+                    <li><strong>Review Matches:</strong> Each saved match shows every player's stats for that match — pot, long pot, safety, escape and positional percentages, highest and average break, points scored, and shot timing if it was on.</li>
                     <li><strong>Shot Timing:</strong> Tick the timing option at match setup to track average shot time and time on table per player (Stats tab and Review Players). The clock pauses while popups are open and while you're on the home screen.</li>
                     <li><strong>Undo:</strong> Tap <strong>Back</strong> to revert the last action cleanly.</li>
                 </ul>
@@ -2294,6 +2295,52 @@
                 return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;background:rgba(0,0,0,0.22);border-radius:8px;margin-top:6px;">${grid}${poly}${dots}</svg>`;
             }
 
+            function renderReviewMatches() {
+                const el = document.getElementById('review-matches-list');
+                if (!matchHistory.length) {
+                    el.innerHTML = `<div style="font-size:12px;text-align:center;color:rgba(255,255,255,0.65);padding:10px;">No saved matches yet.</div>`;
+                    return;
+                }
+                el.innerHTML = matchHistory.map(m => {
+                    const players = (m && Array.isArray(m.players)) ? m.players : [];
+                    const playerStats = players.length ? players.map(player => {
+                        if (!player || !player.stats) {
+                            return `<div style="font-size:11px;color:rgba(255,255,255,0.7);">${escHtml((player && player.name) || 'Player')}: no stats recorded for this match.</div>`;
+                        }
+                        const s = player.stats;
+                        const breaks = Array.isArray(s.breaks) ? s.breaks : [];
+                        const highestBreak = Math.max(s.highestBreak || 0, ...breaks.map(b => (b && b.points) || 0));
+                        const avgBreak = breaks.length
+                            ? (breaks.reduce((sum, b) => sum + ((b && b.points) || 0), 0) / breaks.length).toFixed(1)
+                            : '0.0';
+                        const timingText = s.shotsTaken
+                            ? ` • Avg shot ${formatAvgShotTime(s.shotTimeMs || 0, s.shotsTaken)} • Table ${formatDuration(s.tableTimeMs || 0)}`
+                            : '';
+                        return `
+                            <div>
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                                    <strong style="font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(player.name || 'Player')}</strong>
+                                    <span style="flex-shrink:0;background:rgba(253,224,71,0.16);border:1px solid rgba(253,224,71,0.55);color:#fde047;font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:10px;">Highest break: ${highestBreak}</span>
+                                </div>
+                                <div style="font-size:10.5px;color:rgba(255,255,255,0.88);margin-top:2px;line-height:1.45;">
+                                    Pot ${pct(s.potsMade || 0, (s.potsMade || 0) + (s.potsMissed || 0))} (${s.potsMade || 0}/${(s.potsMade || 0) + (s.potsMissed || 0)}) • Long ${pct(s.longMade || 0, (s.longMade || 0) + (s.longMissed || 0))} (${s.longMade || 0}/${(s.longMade || 0) + (s.longMissed || 0)}) • Safety ${pct(s.safetySuccess || 0, (s.safetySuccess || 0) + (s.safetyFails || 0))} (${s.safetySuccess || 0}/${(s.safetySuccess || 0) + (s.safetyFails || 0)}) • Escape ${pct(s.escapesSuccess || 0, (s.escapesSuccess || 0) + (s.escapesFail || 0))} (${s.escapesSuccess || 0}/${(s.escapesSuccess || 0) + (s.escapesFail || 0)}) • Positional ${pct(s.posSuccess || 0, s.posAttempts || 0)} (${s.posSuccess || 0}/${s.posAttempts || 0})
+                                </div>
+                                <div style="font-size:10.5px;color:rgba(255,255,255,0.7);line-height:1.45;">
+                                    Avg break ${avgBreak} (${breaks.length} break${breaks.length === 1 ? '' : 's'}) • Points scored ${s.totalPoints || 0}${timingText}
+                                </div>
+                            </div>`;
+                    }).join('') : `<div style="font-size:11px;color:rgba(255,255,255,0.7);">Player stats were not recorded for this match.</div>`;
+                    return `
+                        <div class="card" style="padding:8px;">
+                            <div style="font-size:12.5px;font-weight:800;">${escHtml((m && m.summary) || 'Match')}</div>
+                            <div style="font-size:10px;color:rgba(255,255,255,0.7);">${escHtml((m && m.startedAt) || '')} • ${(m && m.framesCount) || 1} frame(s)</div>
+                            <div style="margin-top:7px;border-top:1px solid rgba(255,255,255,0.14);padding-top:7px;display:flex;flex-direction:column;gap:8px;">
+                                ${playerStats}
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+
             function renderReviewPlayers() {
                 const agg = {};
                 const ordered = [...matchHistory].reverse();
@@ -2459,16 +2506,7 @@
                     if (activeMatch) showAppScreen();
                 });
                 document.getElementById('home-review-matches').addEventListener('click', () => {
-                    const el = document.getElementById('review-matches-list');
-                    if (matchHistory.length === 0) {
-                        el.innerHTML = `<div style="font-size:12px;text-align:center;color:rgba(255,255,255,0.65);padding:10px;">No saved matches yet.</div>`;
-                    } else {
-                        el.innerHTML = matchHistory.map(m => `
-                            <div class="card" style="padding:8px;">
-                                <div style="font-size:12.5px;font-weight:800;">${escHtml(m.summary)}</div>
-                                <div style="font-size:10px;color:rgba(255,255,255,0.7);">${escHtml(m.startedAt || '')} • ${m.framesCount || 1} frame(s)</div>
-                            </div>`).join('');
-                    }
+                    renderReviewMatches();
                     openModal('modal-review-matches');
                 });
                 document.getElementById('home-review-players').addEventListener('click', () => {
