@@ -12,7 +12,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <title>MySnookerJourney — v4.6</title>
+    <title>MySnookerJourney — v4.7</title>
     <style>
         /* ================= RESET & SAFE FULL-HEIGHT LAYOUT ================= */
         *, *::before, *::after {
@@ -736,6 +736,7 @@
             border-color: #fde047;
             color: #111827;
         }
+        .seg-btn:disabled { opacity: 0.55; cursor: default; }
         .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
         .turn-order-choice {
             padding: 11px 8px;
@@ -892,7 +893,7 @@
             <button id="home-settings" class="metallic-btn">settings</button>
             <button id="home-instructions" class="metallic-btn">instructions</button>
             <div class="home-footer-note">
-                Offline-ready • Local storage autosave • v4.6
+                Offline-ready • Local storage autosave • v4.7
             </div>
         </section>
 
@@ -1086,6 +1087,16 @@
                 </div>
                 <div id="foul-context" class="hidden" style="font-size:12px;font-weight:800;color:#fca5a5;background:rgba(220,38,38,0.16);border:1px solid rgba(252,165,165,0.5);border-radius:8px;padding:7px 9px;"></div>
                 <div>
+                    <label class="form-label">Attempting</label>
+                    <div class="seg-row" style="grid-template-columns:repeat(2,1fr);">
+                        <button class="seg-btn foul-attempt-btn" data-attempt="safety">Safety</button>
+                        <button class="seg-btn foul-attempt-btn active" data-attempt="pot">Pot</button>
+                        <button class="seg-btn foul-attempt-btn" data-attempt="long">Long Pot</button>
+                        <button class="seg-btn foul-attempt-btn" data-attempt="escape">Snooker Escape</button>
+                    </div>
+                    <div id="foul-attempt-note" style="font-size:10.5px;color:rgba(255,255,255,0.72);margin-top:4px;line-height:1.35;"></div>
+                </div>
+                <div>
                     <label class="form-label">Penalty Points</label>
                     <div class="seg-row" style="grid-template-columns:repeat(4,1fr);">
                         <button class="seg-btn foul-pts-btn active" data-pts="4">4</button>
@@ -1225,6 +1236,7 @@
                     <li><strong>Head Starts:</strong> When starting a match, give any player head-start points — they begin every frame with that score.</li>
                     <li><strong>Snooker Escapes:</strong> Tap <strong>Escape</strong> after a snooker. A failed escape takes you straight to the <strong>Record Foul</strong> popup.</li>
                     <li><strong>Foul Points:</strong> Normal fouls give points to everyone else in 3/4-player games (opposing team in 2v2). For failed escapes, choose at match setup whether points go only to the player who laid the snooker, or to everyone else.</li>
+                    <li><strong>Foul Attempts:</strong> In the Record Foul popup, select what the player was attempting — safety, pot, long pot or snooker escape — and the foul counts against that stat (failed safety / missed pot / missed long pot / failed escape).</li>
                     <li><strong>Shot Timing:</strong> Tick the timing option at match setup to track average shot time and time on table per player (Stats tab and Review Players). The clock pauses while popups are open and while you're on the home screen.</li>
                     <li><strong>Undo:</strong> Tap <strong>Back</strong> to revert the last action cleanly.</li>
                 </ul>
@@ -1305,6 +1317,7 @@
             let foulPts = 4;
             let foulRedsLost = 0;
             let foulNext = 'next';
+            let foulAttempt = 'pot'; // safety | pot | long | escape
             let breaksFilter = 'ALL';
             let trendMetric = 'pot';
             let toastTimer = null;
@@ -1790,6 +1803,18 @@
                 foulPts = suggested;
                 foulRedsLost = 0;
                 foulNext = 'next';
+                // Pre-select what was being attempted: a failed escape is
+                // locked to Snooker Escape (already counted in recordEscape,
+                // so it must not be counted again or as something else);
+                // otherwise Long Pot if the LONG toggle was on, else Pot.
+                foulAttempt = pendingFoulSource === 'escape' ? 'escape' : (longActive ? 'long' : 'pot');
+                document.querySelectorAll('.foul-attempt-btn').forEach(b => {
+                    b.classList.toggle('active', b.dataset.attempt === foulAttempt);
+                    b.disabled = pendingFoulSource === 'escape';
+                });
+                document.getElementById('foul-attempt-note').textContent = pendingFoulSource === 'escape'
+                    ? 'Already counted as a failed snooker escape in the stats.'
+                    : 'The foul counts towards that stat — e.g. a foul on a safety counts as a failed safety, a foul on a pot as a missed pot.';
                 document.getElementById('foul-reds-val').textContent = '0';
                 document.getElementById('foul-free-ball').checked = false;
                 document.querySelectorAll('.foul-pts-btn').forEach(b => b.classList.toggle('active', b.dataset.pts === String(suggested)));
@@ -1857,6 +1882,26 @@
                 const nextIdx = getNextPlayerIdx(m);
                 const freeBall = document.getElementById('foul-free-ball').checked;
 
+                // Count the foul against the stat for what was attempted.
+                // Escape fouls arriving via the Escape popup were already
+                // counted as a failed escape in recordEscape(), so only
+                // normal fouls are counted here — including a normal foul
+                // where Snooker Escape is selected in this popup.
+                const attempt = pendingFoulSource === 'escape' ? 'escape' : foulAttempt;
+                if (pendingFoulSource !== 'escape') {
+                    if (!p.stats) p.stats = createEmptyStats();
+                    if (attempt === 'safety') {
+                        p.stats.safetyFails = (p.stats.safetyFails || 0) + 1;
+                    } else if (attempt === 'pot' || attempt === 'long') {
+                        p.stats.potsMissed = (p.stats.potsMissed || 0) + 1;
+                        if (attempt === 'long') p.stats.longMissed = (p.stats.longMissed || 0) + 1;
+                        if (m.currentBreak > 0) p.stats.posAttempts = (p.stats.posAttempts || 0) + 1;
+                    } else if (attempt === 'escape') {
+                        p.stats.escapesFail = (p.stats.escapesFail || 0) + 1;
+                    }
+                }
+                const attemptLabel = { safety: 'safety', pot: 'pot', long: 'long pot', escape: 'snooker escape' }[attempt] || attempt;
+
                 // Who receives the penalty points?
                 // - Teams: the opposing team.
                 // - Failed escape, snookerer-only setting: only the player who
@@ -1891,7 +1936,7 @@
                 if (foulNext === 'again_current') actionText = 'play again (current)';
                 else if (foulNext === 'again_original') actionText = 'play again (original)';
 
-                addLog(`FOUL by ${p.name} (${awardText}${foulRedsLost ? `, -${foulRedsLost}R` : ''}${freeBall ? ', Free Ball' : ''}, ${actionText})`);
+                addLog(`FOUL by ${p.name} attempting ${attemptLabel} (${awardText}${foulRedsLost ? `, -${foulRedsLost}R` : ''}${freeBall ? ', Free Ball' : ''}, ${actionText})`);
                 finalizeBreak();
 
                 if (foulNext === 'next') {
@@ -1908,6 +1953,8 @@
                 m.freeBallActive = freeBall;
                 pendingFoulSource = 'normal';
                 pendingSnookererIdx = null;
+                longActive = false;
+                multiRed = 1;
 
                 closeModal('modal-foul');
                 saveActive();
@@ -2675,6 +2722,13 @@
                     btn.addEventListener('click', () => {
                         foulPts = parseInt(btn.dataset.pts, 10);
                         document.querySelectorAll('.foul-pts-btn').forEach(b => b.classList.toggle('active', b === btn));
+                    });
+                });
+                document.querySelectorAll('.foul-attempt-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        if (btn.disabled) return;
+                        foulAttempt = btn.dataset.attempt;
+                        document.querySelectorAll('.foul-attempt-btn').forEach(b => b.classList.toggle('active', b === btn));
                     });
                 });
                 document.querySelectorAll('.foul-next-btn').forEach(btn => {
