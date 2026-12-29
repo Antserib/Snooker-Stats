@@ -12,7 +12,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <title>MySnookerJourney — v4.4</title>
+    <title>MySnookerJourney — v4.5</title>
     <style>
         /* ================= RESET & SAFE FULL-HEIGHT LAYOUT ================= */
         *, *::before, *::after {
@@ -885,7 +885,7 @@
             <button id="home-settings" class="metallic-btn">settings</button>
             <button id="home-instructions" class="metallic-btn">instructions</button>
             <div class="home-footer-note">
-                Offline-ready • Local storage autosave • v4.4
+                Offline-ready • Local storage autosave • v4.5
             </div>
         </section>
 
@@ -1441,7 +1441,9 @@
                     return m.redsRemaining * 8 + colorBonus + 27;
                 }
                 if (m.colorsStageIdx < COLOR_SEQ.length) {
-                    let sum = 0;
+                    // onColor with no reds left = colour after the final red,
+                    // worth up to 7 before the colours sequence (27) begins.
+                    let sum = m.onColor ? 7 : 0;
                     for (let i = m.colorsStageIdx; i < COLOR_SEQ.length; i++) {
                         sum += BALL_INFO[COLOR_SEQ[i]].pts;
                     }
@@ -1452,7 +1454,10 @@
 
             function getBallOnLabel(m) {
                 if (m.freeBallActive) return 'FREE BALL';
-                if (m.redsRemaining > 0) return m.onColor ? 'COLOUR' : 'RED';
+                // A colour is on after any red — including the final red,
+                // before the yellow-to-black sequence starts.
+                if (m.onColor) return 'COLOUR';
+                if (m.redsRemaining > 0) return 'RED';
                 if (m.colorsStageIdx < COLOR_SEQ.length) {
                     return BALL_INFO[COLOR_SEQ[m.colorsStageIdx]].name.toUpperCase();
                 }
@@ -1522,15 +1527,20 @@
                 const info = BALL_INFO[code];
                 if (!info) return;
 
-                // Strict ball-on validation
+                // Strict ball-on validation, by phase:
+                // 1. onColor: any colour (after a red — including the final
+                //    red, before the colours sequence begins).
+                // 2. reds remaining: a red.
+                // 3. colours sequence: yellow through black in order.
                 if (!m.freeBallActive) {
-                    if (m.redsRemaining > 0) {
-                        if (!m.onColor && code !== 'R') {
-                            showToast('Red is on! Tap Red or use Foul.', '#b45309');
+                    if (m.onColor) {
+                        if (code === 'R') {
+                            showToast('Colour is on after potting a red.', '#b45309');
                             return;
                         }
-                        if (m.onColor && code === 'R') {
-                            showToast('Colour is on after potting a red.', '#b45309');
+                    } else if (m.redsRemaining > 0) {
+                        if (code !== 'R') {
+                            showToast('Red is on! Tap Red or use Foul.', '#b45309');
                             return;
                         }
                     } else if (m.colorsStageIdx < COLOR_SEQ.length) {
@@ -1955,14 +1965,13 @@
                     btn.classList.remove('dimmed', 'ball-on-glow');
                     if (m.freeBallActive) {
                         btn.classList.add('ball-on-glow');
+                    } else if (m.onColor) {
+                        // Colour on (including after the final red): any colour.
+                        if (code === 'R') btn.classList.add('dimmed');
+                        else btn.classList.add('ball-on-glow');
                     } else if (m.redsRemaining > 0) {
-                        if (!m.onColor) {
-                            if (code === 'R') btn.classList.add('ball-on-glow');
-                            else btn.classList.add('dimmed');
-                        } else {
-                            if (code === 'R') btn.classList.add('dimmed');
-                            else btn.classList.add('ball-on-glow');
-                        }
+                        if (code === 'R') btn.classList.add('ball-on-glow');
+                        else btn.classList.add('dimmed');
                     } else if (m.colorsStageIdx < COLOR_SEQ.length) {
                         if (code === COLOR_SEQ[m.colorsStageIdx]) btn.classList.add('ball-on-glow');
                         else btn.classList.add('dimmed');
