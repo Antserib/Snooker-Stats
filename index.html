@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>mySnookerStats — Pro Tracker v3</title>
+    <style>
+        /* =====================================================================
+           ZERO-DEPENDENCY CLASSIC GREEN-BAIZE UI (Inspired by mySnookerStats)
+           ===================================================================== */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #2c4300;
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+        }
+        #app {
+            width: 100%;
+            max-width: 440px;
+            min-height: 100vh;
+            background: radial-gradient(circle at 50% 25%, #669600 0%, #527a00 55%, #3d5d00 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.55);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Common Utilities */
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .flex-1 { flex: 1; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .justify-center { justify-content: center; }
+        .gap-1 { gap: 4px; }
+        .gap-2 { gap: 8px; }
+        .gap-3 { gap: 12px; }
+        .text-center { text-align: center; }
+        .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tabular { font-variant-numeric: tabular-nums; }
+        .w-full { width: 100%; }
+
+        /* ================= HOME SCREEN (IMG_1740.PNG style) ================= */
+        #screen-home {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 28px 22px;
+            gap: 14px;
+        }
+        .brand-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+        .brand-title {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: #ffffff;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.45);
+            display: flex;
+            align-items: center;
+            line-height: 1.1;
+        }
+        .brand-red-ball {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            margin: 0 1px -2px 1px;
+            background: radial-gradient(circle at 35% 30%, #ff6b6b 0%, #e60000 50%, #7a0000 100%);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,255,0.7);
+            position: relative;
+        }
+        .brand-badge {
+            margin-top: 6px;
+            background: #0a0a0a;
+            color: #ffe600;
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 2.2px;
+            padding: 4px 20px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        }
+        .silver-pill-btn {
+            width: 100%;
+            max-width: 300px;
+            padding: 12px 18px;
+            border-radius: 10px;
+            border: 1.5px solid #e6e6e6;
+            background: linear-gradient(180deg, #f2f2f2 0%, #d4d4d4 48%, #a8a8a8 52%, #b8b8b8 100%);
+            color: #1f2421;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            text-shadow: 0 1px 0 rgba(255,255,255,0.7);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.9);
+            cursor: pointer;
+            transition: transform 0.08s ease, filter 0.1s ease;
+        }
+        .silver-pill-btn:active {
+            transform: scale(0.97);
+            filter: brightness(0.93);
+        }
+        .silver-pill-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .home-footer-note {
+            margin-top: 10px;
+            font-size: 11px;
+            color: rgba(255,255,255,0.7);
+            text-align: center;
+        }
+
+        /* ================= TOP BAR ================= */
+        header.match-header {
+            padding: 8px 10px 6px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: rgba(0,0,0,0.18);
+            border-bottom: 1px solid rgba(255,255,255,0.12);
+        }
+        .btn-chrome-green {
+            background: linear-gradient(180deg, #74ad2d 0%, #4d7b11 50%, #3b600b 100%);
+            border: 1px solid #264207;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 7px 14px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.35);
+            cursor: pointer;
+        }
+        .btn-chrome-green:active { transform: scale(0.95); }
+        .btn-chrome-green:disabled { opacity: 0.4; cursor: not-allowed; }
+        .header-center {
+            text-align: center;
+            flex: 1;
+            min-width: 0;
+        }
+        .header-frame {
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+        }
+        .header-home-link {
+            font-size: 10px;
+            color: #ffe680;
+            background: none;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        /* ================= SCOREBOARD & POTTED GRID ================= */
+        #scoreboard-container {
+            padding: 6px 8px 0 8px;
+        }
+        .sb-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        .sb-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+        .sb-card {
+            background: rgba(0,0,0,0.28);
+            border: 1.5px solid rgba(255,255,255,0.14);
+            border-radius: 10px;
+            padding: 6px;
+            color: #fff;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .sb-card.active {
+            background: rgba(0,0,0,0.44);
+            border-color: #ff8c1a;
+            box-shadow: 0 0 0 1.5px #ff8c1a, 0 4px 10px rgba(0,0,0,0.35);
+        }
+        .sb-name-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+        .sb-card.active .sb-name-text { color: #ffaa44; }
+        .sb-frames-pill {
+            background: rgba(0,0,0,0.45);
+            color: #ffe066;
+            font-size: 9px;
+            font-weight: 800;
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+        .sb-score {
+            font-size: 28px;
+            font-weight: 900;
+            line-height: 1.05;
+            text-align: center;
+            margin: 2px 0;
+        }
+        .sb-score.compact { font-size: 21px; }
+        .sb-team-members {
+            display: flex;
+            gap: 3px;
+            margin: 3px 0;
+        }
+        .sb-member-btn {
+            flex: 1;
+            font-size: 9px;
+            font-weight: 700;
+            padding: 2px 3px;
+            border-radius: 4px;
+            border: none;
+            background: rgba(255,255,255,0.12);
+            color: #eee;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .sb-member-btn.active {
+            background: #ff7f00;
+            color: #fff;
+        }
+        .pot-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 2px;
+            justify-items: center;
+            margin-top: 3px;
+        }
+        .pot-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 6.5px;
+            font-weight: 900;
+        }
+        .pot-dot.filled {
+            border: 1px solid rgba(255,255,255,0.85);
+            box-shadow: inset 0 2px 2px rgba(255,255,255,0.4), 0 1px 2px rgba(0,0,0,0.45);
+        }
+        .pot-dot.empty {
+            border: 1px solid rgba(255,255,255,0.14);
+            background: rgba(0,0,0,0.18);
+        }
+
+        /* ================= POINTS AHEAD / SNOOKERS REQUIRED BANNER ================= */
+        #ahead-banner {
+            margin: 5px 8px 0 8px;
+            background: linear-gradient(90deg, #b30000 0%, #d93800 100%);
+            border: 1px solid #ff9966;
+            border-radius: 7px;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 800;
+            text-align: center;
+            color: #fff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        /* ================= STATUS STRIP ================= */
+        .status-strip {
+            margin: 5px 8px 0 8px;
+            background: rgba(0,0,0,0.38);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px;
+            padding: 4px 6px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            text-align: center;
+            gap: 2px;
+        }
+        .strip-lbl {
+            font-size: 8.5px;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: rgba(255,255,255,0.65);
+            letter-spacing: 0.4px;
+        }
+        .strip-val {
+            font-size: 13px;
+            font-weight: 900;
+            line-height: 1.2;
+        }
+
+        /* ================= ORANGE TURN BANNER ================= */
+        .turn-banner {
+            margin-top: 5px;
+            background: #ff7f00;
+            padding: 4px 10px;
+            font-size: 11.5px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+        }
+        .turn-badge {
+            font-size: 9px;
+            font-weight: 900;
+            padding: 1px 5px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            margin-left: 4px;
+        }
+
+        /* ================= INLINE FRAME LOG (IN MATCH TAB) ================= */
+        .inline-log-wrap {
+            flex: 1;
+            min-height: 76px;
+            max-height: 140px;
+            margin: 5px 8px;
+            background: rgba(0,0,0,0.28);
+            border: 1px solid rgba(255,255,255,0.14);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .inline-log-header {
+            padding: 3px 8px;
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: rgba(255,255,255,0.72);
+            background: rgba(0,0,0,0.25);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #match-frame-log {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .log-row {
+            background: rgba(255,255,255,0.08);
+            border-radius: 5px;
+            padding: 3px 6px;
+            font-size: 10.5px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .log-badge {
+            font-size: 8.5px;
+            font-weight: 800;
+            padding: 1px 5px;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+
+        /* ================= TOAST WARNING (INPUT ERRORS) ================= */
+        #toast-banner {
+            position: fixed;
+            top: 56px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 28px);
+            max-width: 400px;
+            background: #990000;
+            border: 1.5px solid #ffcccc;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 9px 12px;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+            z-index: 200;
+            text-align: center;
+            animation: fadeInToast 0.15s ease-out;
+        }
+        @keyframes fadeInToast {
+            from { opacity: 0; transform: translate(-50%, -8px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+
+        /* ================= KEYPAD ================= */
+        .keypad {
+            background: #365b0b;
+            border-top: 1px solid rgba(255,255,255,0.18);
+            padding: 6px 8px 8px 8px;
+        }
+        .kp-top-row {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 6px;
+        }
+        .kp-action-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            width: 45%;
+        }
+        .kp-act-btn {
+            border: 1.5px solid rgba(255,255,255,0.55);
+            border-radius: 8px;
+            padding: 8px 2px;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #fff;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .kp-act-btn:active { transform: scale(0.95); }
+        .btn-miss { background: linear-gradient(180deg, #d92626 0%, #990000 100%); }
+        .btn-safe { background: linear-gradient(180deg, #1b87d6 0%, #0d5a94 100%); }
+        .btn-escape { background: linear-gradient(180deg, #e09100 0%, #a36200 100%); }
+
+        .kp-toggles-right {
+            width: 55%;
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+        .multi-red-btn {
+            height: 34px;
+            padding: 0 8px;
+            border-radius: 8px;
+            border: 1.5px solid rgba(255,255,255,0.75);
+            background: linear-gradient(180deg, #b80000 0%, #7a0000 100%);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 900;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .multi-red-btn.active-multi {
+            background: linear-gradient(180deg, #ff3333 0%, #cc0000 100%);
+            box-shadow: 0 0 10px rgba(255, 60, 60, 0.9);
+            border-color: #fff6a3;
+        }
+        .long-slider-btn {
+            flex: 1;
+            height: 34px;
+            border-radius: 8px;
+            border: 1.5px solid #fff;
+            background:
+                repeating-linear-gradient(90deg, #777 0, #777 1px, transparent 1px, transparent 4px) bottom / 100% 35% no-repeat,
+                repeating-linear-gradient(90deg, #555 0, #555 1px, transparent 1px, transparent 16px) bottom / 100% 60% no-repeat,
+                linear-gradient(180deg, #ffffff 0%, #d4d4d4 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .long-pill {
+            background: #111;
+            color: #fff;
+            font-size: 10.5px;
+            font-weight: 900;
+            letter-spacing: 0.8px;
+            padding: 3px 9px;
+            border-radius: 4px;
+        }
+        .long-pill.active {
+            background: #ff7f00;
+            color: #fff;
+            box-shadow: 0 0 10px rgba(255,127,0,0.9);
+        }
+
+        .ball-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+        }
+        .gloss-btn {
+            position: relative;
+            height: 58px;
+            border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.88);
+            box-shadow: 0 3px 6px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.7);
+            cursor: pointer;
+            overflow: hidden;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-end;
+            padding: 4px 6px;
+            transition: transform 0.07s ease, opacity 0.15s ease;
+        }
+        .gloss-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 45%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.58) 0%, rgba(255,255,255,0.12) 100%);
+            border-radius: 6px 6px 40% 40%;
+            pointer-events: none;
+        }
+        .gloss-btn:active { transform: scale(0.93); }
+        .gloss-btn.expected-ball {
+            box-shadow: 0 0 0 2.5px #ffea55, 0 0 12px rgba(255,234,85,0.9);
+            border-color: #fff6a3;
+        }
+        .gloss-btn.dimmed-ball {
+            opacity: 0.42;
+        }
+        .ball-pts-lbl {
+            font-size: 11px;
+            font-weight: 900;
+            position: relative;
+            z-index: 2;
+        }
+        .ball-red { background: linear-gradient(180deg, #ff2b2b 0%, #c20000 100%); color: #fff; }
+        .ball-yellow { background: linear-gradient(180deg, #ffee33 0%, #d9a300 100%); color: #111; }
+        .ball-green { background: linear-gradient(180deg, #2ef52e 0%, #00a300 100%); color: #111; }
+        .ball-brown { background: linear-gradient(180deg, #b85d22 0%, #7d360d 100%); color: #fff; }
+        .ball-blue { background: linear-gradient(180deg, #2e5bff 0%, #0022cc 100%); color: #fff; }
+        .ball-pink { background: linear-gradient(180deg, #e07ea3 0%, #b55377 100%); color: #fff; }
+        .ball-black { background: linear-gradient(180deg, #3a3a3a 0%, #0a0a0a 100%); color: #fff; }
+
+        .btn-break-off {
+            grid-column: span 2;
+            height: 58px;
+            border-radius: 10px;
+            border: 2px solid #f2f2f2;
+            background: linear-gradient(180deg, #e2e2e2 0%, #a5a5a5 100%);
+            color: #111;
+            font-size: 13px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+        }
+        .btn-foul {
+            height: 58px;
+            border-radius: 10px;
+            border: 2px solid #fff;
+            background: linear-gradient(180deg, #f3f3f3 0%, #cfcfcf 100%);
+            color: #111;
+            font-size: 13px;
+            font-weight: 900;
+            position: relative;
+            cursor: pointer;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+        }
+
+        /* ================= STATS & BREAKS VIEWS ================= */
+        .scroll-pane {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .card {
+            background: rgba(0,0,0,0.32);
+            border: 1px solid rgba(255,255,255,0.16);
+            border-radius: 12px;
+            padding: 10px 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.22);
+        }
+        .stats-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .stat-box {
+            background: rgba(0,0,0,0.28);
+            border-radius: 8px;
+            padding: 7px 6px;
+            text-align: center;
+        }
+        .stat-box-lbl {
+            font-size: 9px;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: rgba(255,255,255,0.7);
+        }
+        .stat-box-val {
+            font-size: 16px;
+            font-weight: 900;
+            margin: 1px 0;
+        }
+        .stat-box-sub {
+            font-size: 9px;
+            color: rgba(255,255,255,0.6);
+        }
+        .filter-chip {
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.25);
+            background: rgba(0,0,0,0.28);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .filter-chip.active {
+            background: #ff7f00;
+            border-color: #ffba73;
+        }
+        .break-balls-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            margin-top: 5px;
+        }
+
+        /* ================= BOTTOM NAVIGATION ================= */
+        nav.bottom-nav {
+            background: #050505;
+            border-top: 1px solid rgba(255,255,255,0.12);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            height: 58px;
+            flex-shrink: 0;
+        }
+        .nav-btn {
+            background: none;
+            border: none;
+            color: #8f969c;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .nav-btn.active {
+            color: #3da0ff;
+            background: #0a2a47;
+        }
+
+        /* ================= MODALS ================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.82);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            overflow-y: auto;
+        }
+        .modal-box {
+            background: #1a2d08;
+            border: 2px solid #70a52c;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 390px;
+            padding: 16px;
+            box-shadow: 0 12px 36px rgba(0,0,0,0.65);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-title {
+            font-size: 16px;
+            font-weight: 800;
+            margin: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.7);
+            font-size: 22px;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 0 4px;
+        }
+        .field-lbl {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.72);
+            margin-bottom: 4px;
+            display: block;
+        }
+        .inp-dark {
+            width: 100%;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.28);
+            border-radius: 8px;
+            color: #fff;
+            padding: 7px 10px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .seg-row {
+            display: grid;
+            gap: 6px;
+        }
+        .seg-btn {
+            padding: 8px 6px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .seg-btn.active {
+            background: #ff7f00;
+            border-color: #ffba73;
+        }
+        .btn-primary {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            background: #ff7f00;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+        }
+        .btn-secondary {
+            width: 100%;
+            padding: 9px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.25);
+            background: rgba(255,255,255,0.12);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-danger {
+            width: 100%;
+            padding: 9px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,150,150,0.4);
+            background: #991b1b;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .step-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            border: 1px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.14);
+            color: #fff;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+
+        <!-- TOAST MESSAGE -->
+        <div id="toast-banner" class="hidden"></div>
+
+        <!-- ================================================================
+             SCREEN 1: HOME SCREEN (Default on load — IMG_1740.PNG style)
+             ================================================================ -->
+        <section id="screen-home">
+            <div class="brand-wrap">
+                <div class="brand-title">
+                    mySnookerStats.c<span class="brand-red-ball" aria-hidden="true"></span>m
+                </div>
+                <div class="brand-badge">PRO TRACKER</div>
+            </div>
+
+            <button id="home-start-new" class="silver-pill-btn">start new match</button>
+            <button id="home-continue" class="silver-pill-btn">continue last match</button>
+            <button id="home-review-matches" class="silver-pill-btn">review matches</button>
+            <button id="home-review-players" class="silver-pill-btn">review players</button>
+            <button id="home-settings" class="silver-pill-btn">settings</button>
+            <button id="home-instructions" class="silver-pill-btn">instructions</button>
+
+            <div class="home-footer-note">
+                Offline-ready • Local storage autosave • v3.0
+            </div>
+        </section>
+
+        <!-- ================================================================
+             SCREEN 2: ACTIVE MATCH APP (Match / Stats / Breaks tabs)
+             ================================================================ -->
+        <div id="screen-app" class="hidden flex-col flex-1" style="min-height:100vh;">
+
+            <!-- Top Header -->
+            <header class="match-header">
+                <button id="btn-menu" class="btn-chrome-green">Menu</button>
+                <div class="header-center">
+                    <div class="header-frame">
+                        Frame <span id="hdr-frame-num">1</span>
+                        <span id="hdr-mode-tag" style="font-size:9px;background:rgba(0,0,0,0.35);padding:1px 5px;border-radius:4px;margin-left:3px;color:#ffe680;" class="hidden">2v2</span>
+                    </div>
+                    <button id="btn-go-home" class="header-home-link">← Home</button>
+                </div>
+                <button id="btn-undo" class="btn-chrome-green">Back</button>
+            </header>
+
+            <!-- TAB 1: MATCH -->
+            <section id="tab-match" class="flex-1 flex-col justify-between" style="display:flex;">
+                <div>
+                    <!-- Scoreboard -->
+                    <div id="scoreboard-container"></div>
+
+                    <!-- Points Ahead / Snookers Required Banner -->
+                    <div id="ahead-banner" class="hidden"></div>
+
+                    <!-- Remaining Countdown Strip -->
+                    <div class="status-strip">
+                        <div>
+                            <div class="strip-lbl">Reds Left</div>
+                            <div id="strip-reds" class="strip-val tabular" style="color:#ff6b6b;">15</div>
+                        </div>
+                        <div>
+                            <div class="strip-lbl">Pts Rem</div>
+                            <div id="strip-pts-rem" class="strip-val tabular" style="color:#ffe066;">147</div>
+                        </div>
+                        <div>
+                            <div class="strip-lbl">Ball On</div>
+                            <div id="strip-ball-on" class="strip-val" style="color:#86efac;font-size:11px;padding-top:2px;">RED</div>
+                        </div>
+                        <div>
+                            <div class="strip-lbl">Break</div>
+                            <div id="strip-break" class="strip-val tabular" style="color:#ffffff;">0</div>
+                        </div>
+                    </div>
+
+                    <!-- Orange Turn Banner -->
+                    <div class="turn-banner">
+                        <span id="turn-banner-text" class="truncate">Brian to break.</span>
+                        <div class="flex items-center">
+                            <span id="badge-free-ball" class="hidden turn-badge" style="background:#fff;color:#c00;">Free Ball</span>
+                            <span id="badge-pending-safe" class="hidden turn-badge" style="background:#0c4a6e;color:#bae6fd;">Safe?</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIVE FRAME LOG (Moved directly into Match tab) -->
+                <div class="inline-log-wrap">
+                    <div class="inline-log-header">
+                        <span>Frame Log</span>
+                        <span id="log-count">0 shots</span>
+                    </div>
+                    <div id="match-frame-log"></div>
+                </div>
+
+                <!-- KEYPAD -->
+                <div class="keypad">
+                    <div class="kp-top-row">
+                        <div class="kp-action-group">
+                            <button id="btn-miss" class="kp-act-btn btn-miss">Miss</button>
+                            <button id="btn-safe" class="kp-act-btn btn-safe">Safe</button>
+                            <button id="btn-escape" class="kp-act-btn btn-escape">Escape</button>
+                        </div>
+                        <div class="kp-toggles-right">
+                            <button id="btn-multi-red" class="multi-red-btn" title="Multiple reds in one pot">x1 R</button>
+                            <button id="btn-long-toggle" class="long-slider-btn">
+                                <span id="long-pill" class="long-pill">LONG</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="ball-grid">
+                        <button id="btn-break-off" class="btn-break-off">
+                            break off
+                            <svg width="20" height="18" viewBox="0 0 26 24" aria-hidden="true">
+                                <circle cx="13" cy="3" r="2.2" fill="#e60000"/>
+                                <circle cx="10.2" cy="7.5" r="2.2" fill="#e60000"/>
+                                <circle cx="15.8" cy="7.5" r="2.2" fill="#e60000"/>
+                                <circle cx="7.4" cy="12" r="2.2" fill="#e60000"/>
+                                <circle cx="13" cy="12" r="2.2" fill="#e60000"/>
+                                <circle cx="18.6" cy="12" r="2.2" fill="#e60000"/>
+                                <circle cx="4.6" cy="16.5" r="2.2" fill="#e60000"/>
+                                <circle cx="10.2" cy="16.5" r="2.2" fill="#e60000"/>
+                                <circle cx="15.8" cy="16.5" r="2.2" fill="#e60000"/>
+                                <circle cx="21.4" cy="16.5" r="2.2" fill="#e60000"/>
+                                <circle cx="1.8" cy="21" r="2.2" fill="#e60000"/>
+                                <circle cx="7.4" cy="21" r="2.2" fill="#e60000"/>
+                                <circle cx="13" cy="21" r="2.2" fill="#e60000"/>
+                                <circle cx="18.6" cy="21" r="2.2" fill="#e60000"/>
+                                <circle cx="24.2" cy="21" r="2.2" fill="#e60000"/>
+                            </svg>
+                        </button>
+                        <button data-ball="red" class="gloss-btn ball-red"><span class="ball-pts-lbl">1</span></button>
+                        <button data-ball="yellow" class="gloss-btn ball-yellow"><span class="ball-pts-lbl">2</span></button>
+                        <button data-ball="green" class="gloss-btn ball-green"><span class="ball-pts-lbl">3</span></button>
+
+                        <button id="btn-foul" class="btn-foul">foul</button>
+                        <button data-ball="brown" class="gloss-btn ball-brown"><span class="ball-pts-lbl">4</span></button>
+                        <button data-ball="blue" class="gloss-btn ball-blue"><span class="ball-pts-lbl">5</span></button>
+                        <button data-ball="pink" class="gloss-btn ball-pink"><span class="ball-pts-lbl">6</span></button>
+                        <button data-ball="black" class="gloss-btn ball-black"><span class="ball-pts-lbl">7</span></button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: STATS -->
+            <section id="tab-stats" class="hidden scroll-pane">
+                <div class="flex items-center justify-between">
+                    <strong style="font-size:16px;">Match Player Stats</strong>
+                    <span id="stats-mode-tag" style="font-size:10px;background:rgba(0,0,0,0.35);padding:3px 8px;border-radius:999px;color:#ffe680;font-weight:700;"></span>
+                </div>
+                <div id="stats-container" class="flex-col gap-3" style="display:flex;"></div>
+            </section>
+
+            <!-- TAB 3: BREAKS -->
+            <section id="tab-breaks" class="hidden scroll-pane">
+                <div class="flex items-center justify-between gap-2">
+                    <strong style="font-size:16px;">All Breaks</strong>
+                    <div class="flex gap-1">
+                        <button id="btn-breaks-csv" class="filter-chip">Export CSV</button>
+                        <button id="btn-breaks-json" class="filter-chip">Export JSON</button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-2" style="flex-wrap:wrap;">
+                    <div id="breaks-filter-bar" class="flex gap-1" style="overflow-x:auto;"></div>
+                    <button id="btn-breaks-sort" class="filter-chip">Sort: Highest</button>
+                </div>
+                <div id="breaks-list-container" class="flex-col gap-2" style="display:flex;"></div>
+            </section>
+
+            <!-- Bottom Navigation -->
+            <nav class="bottom-nav">
+                <button data-tab="match" class="nav-btn active">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm6.5 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 13c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4zm6.5.5c-.8 0-1.6.1-2.3.4 1.3.9 2.3 2.1 2.3 3.6V19H21v-1.8c0-2-2.5-3.7-5.5-3.7z"/></svg>
+                    Match
+                </button>
+                <button data-tab="stats" class="nav-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-6"/></svg>
+                    Stats
+                </button>
+                <button data-tab="breaks" class="nav-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="7" r="2"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="7" r="2"/><circle cx="20" cy="7" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+                    Breaks
+                </button>
+            </nav>
+        </div>
+
+        <!-- ================================================================
+             MODALS
+             ================================================================ -->
+
+        <!-- 1. NEW MATCH SETUP MODAL -->
+        <div id="modal-new-match" class="modal-backdrop hidden">
+            <div class="modal-box">
+                <div class="modal-title">
+                    <span>Start New Match</span>
+                    <button class="modal-close" data-close="modal-new-match">&times;</button>
+                </div>
+                <div>
+                    <label class="field-lbl">Number of Players</label>
+                    <div class="seg-row" style="grid-template-columns:repeat(3,1fr);">
+                        <button class="seg-btn nm-count" data-n="2">2 Players</button>
+                        <button class="seg-btn nm-count" data-n="3">3 Players</button>
+                        <button class="seg-btn nm-count" data-n="4">4 Players</button>
+                    </div>
+                </div>
+                <div id="nm-4p-options" class="hidden card" style="padding:8px;">
+                    <label class="field-lbl">4-Player Format</label>
+                    <div class="seg-row" style="grid-template-columns:repeat(2,1fr);margin-bottom:8px;">
+                        <button id="nm-fmt-ind" class="seg-btn active">Individual</button>
+                        <button id="nm-fmt-team" class="seg-btn">2v2 Teams</button>
+                    </div>
+                    <div id="nm-team-rule-wrap" class="hidden">
+                        <label class="field-lbl">Team Break Rule</label>
+                        <div class="seg-row" style="grid-template-columns:repeat(2,1fr);">
+                            <button id="nm-rule-alt" class="seg-btn active" style="font-size:10.5px;">Alternate Shots</button>
+                            <button id="nm-rule-keep" class="seg-btn" style="font-size:10.5px;">Keep Break</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="nm-names-wrap" class="flex-col gap-2" style="display:flex;"></div>
+                <div>
+                    <label class="field-lbl">Match Format (Optional Best Of)</label>
+                    <select id="nm-best-of" class="inp-dark">
+                        <option value="0">Open / Unlimited Frames</option>
+                        <option value="1">Best of 1</option>
+                        <option value="3">Best of 3</option>
+                        <option value="5">Best of 5</option>
+                        <option value="7">Best of 7</option>
+                        <option value="9">Best of 9</option>
+                    </select>
+                </div>
+                <button id="nm-confirm-start" class="btn-primary">Start Match</button>
+            </div>
+        </div>
+
+        <!-- 2. IN-MATCH MENU MODAL -->
+        <div id="modal-match-menu" class="modal-backdrop hidden">
+            <div class="modal-box">
+                <div class="modal-title">
+                    <span>Match Menu</span>
+                    <button class="modal-close" data-close="modal-match-menu">&times;</button>
+                </div>
+                <button id="menu-concede-frame" class="btn-primary">Concede / End Frame</button>
+                <button id="menu-correction" class="btn-secondary">Correction (Scores / Reds Left)</button>
+                <button id="menu-rerack" class="btn-secondary">Re-rack Current Frame</button>
+                <button id="menu-end-match" class="btn-danger">End Match & Save to History</button>
+                <button id="menu-go-home" class="btn-secondary">Return to Home Screen</button>
+            </div>
+        </div>
+
+        <!-- 3. CORRECTION MODAL -->
+        <div id="modal-correction" class="modal-backdrop hidden">
+            <div class="modal-box">
+                <div class="modal-title">
+                    <span>Manual Correction</span>
+                    <button class="modal-close" data-close="modal-correction">&times;</button>
+                </div>
+                <div id="corr-scores-wrap" class="flex-col gap-2" style="display:flex;"></div>
+                <div class="card" style="padding:8px;">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div style="font-size:12px;font-weight:800;">Reds Remaining</div>
+                            <div style="font-size:10px;color:rgba(255,255,255,0.65);">0 to 15</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="corr-reds-minus" class="step-btn">-</button>
+                            <strong id="corr-reds-val" class="tabular" style="width:24px;text-align:center;">15</strong>
+                            <button id="corr-reds-plus" class="step-btn">+</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="corr-colors-stage-wrap" class="hidden card" style="padding:8px;">
+                    <label class="field-lbl">Ball On (When 0 Reds Left)</label>
+                    <select id="corr-next-color" class="inp-dark">
+                        <option value="2">Yellow (2)</option>
+                        <option value="3">Green (3)</option>
+                        <option value="4">Brown (4)</option>
+                        <option value="5">Blue (5)</option>
+                        <option value="6">Pink (6)</option>
+                        <option value="7">Black (7)</option>
+                    </select>
+                </div>
+                <button id="corr-apply" class="btn-primary">Apply Correction</button>
+            </div>
+        </div>
+
+        <!-- 4. CONCEDE / END FRAME MODAL -->
+        <div id="modal-end-frame" class="modal-backdrop hidden">
+            <div class="modal-box">
+                <div class="modal-title">
+                    <span>Concede / End Frame <span id="ef-num">1</span></span>
+                    <button class="modal-close" data-close="modal-end-frame">&times;</button>
+                </div>
+                <p id="ef-summary" style="font-size:12px;margin:0;color:rgba(255,255,255,0.85);"></p>
+                <div>
+                    <label class="field-lbl">Award Frame Winner To:</label>
+                    <select id="ef-winner-select" class="inp-dark"></select>
+                </div>
+                <button id="ef-confirm" class="btn-primary">Finish Frame & Start Next</button>
+            </div>
+        </div>
+
+        <!-- 5. FOUL MODAL -->
+        <div id="modal-foul" class="modal-backdrop hidden">
+            <div class="modal-box" style="border-color:#ff6b6b;">
+                <div class="modal-title">
+                    <span>Record Foul</span>
+                    <button class="modal-close" data-close="modal-foul">&times;</button>
+                </div>
+                <div style="font-size:12px;">Foul by <strong id="foul-player-lbl" style="color:#ffaa44;"></strong></div>
+                <div>
+                    <label class="field-lbl">Penalty Points</label>
+                    <div class="seg-row" style="grid-template-columns:repeat(4,1fr);">
+                        <button class="seg-btn foul-pts" data-p="4">4</button>
+                        <button class="seg-btn foul-pts" data-p="5">5</button>
+                        <button class="seg-btn foul-pts" data-p="6">6</button>
+                        <button class="seg-btn foul-pts" data-p="7">7</button>
+                    </div>
+                </div>
+                <div class="card flex items-center justify-between" style="padding:8px;">
+                    <div>
+                        <div style="font-size:12px;font-weight:800;">Reds Lost</div>
+                        <div style="font-size:10px;color:rgba(255,255,255,0.65);">Max: <span id="foul-reds-max">15</span></div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="foul-reds-minus" class="step-btn">-</button>
+                        <strong id="foul-reds-val" class="tabular" style="width:22px;text-align:center;">0</strong>
+                        <button id="foul-reds-plus" class="step-btn">+</button>
+                    </div>
+                </div>
+                <label class="card flex items-center justify-between" style="padding:8px;cursor:pointer;">
+                    <span style="font-size:12px;font-weight:800;">Free Ball Called</span>
+                    <input type="checkbox" id="foul-free-ball" style="width:18px;height:18px;accent-color:#ff7f00;">
+                </label>
+                <div id="foul-recip-wrap" class="hidden">
+                    <label class="field-lbl">Award Foul Points To:</label>
+                    <select id="foul-recip-select" class="inp-dark"></select>
+                </div>
+                <div>
+                    <label class="field-lbl">Next Action</label>
+                    <div class="flex-col gap-1" style="display:flex;font-size:12px;">
+                        <label><input type="radio" name="foul-next" value="next" checked> Next Player's Turn</label>
+                        <label><input type="radio" name="foul-next" value="again_current"> Play Again (Current Position)</label>
+                        <label><input type="radio" name="foul-next" value="again_original"> Play Again (Original / Re-spot)</label>
+                    </div>
+                </div>
+                <button id="foul-confirm" class="btn-primary">Confirm Foul</button>
+            </div>
+        </div>
+
+        <!-- 6. ESCAPE MODAL -->
+        <div id="modal-escape" class="modal-backdrop hidden">
+            <div class="modal-box" style="border-color:#f59e0b;text-align:center;">
+                <h3 class="modal-title justify-center">Snooker Escape</h3>
+                <p id="escape-msg" style="font-size:12px;margin:0;"></p>
+                <div class="seg-row" style="grid-template-columns:repeat(2,1fr);">
+                    <button id="escape-success" class="btn-primary" style="background:#059669;">Success ✓</button>
+                    <button id="escape-fail" class="btn-danger">Fail ✗</button>
+                </div>
+                <button class="btn-secondary" data-close="modal-escape">Cancel</button>
+            </div>
+        </div>
+
+        <!-- 7. REVIEW MATCHES MODAL -->
+        <div id="modal-review-matches" class="modal-backdrop hidden">
+            <div class="modal-box">
+                <div class="modal-title">
+                    <span>Review Matches</span>
+                    <button class="modal-close" data-close="modal-review-matches">&times;</button>
+                </div>
+                <div id="review-matches-list" class="flex-col gap-2" style="display:flex;"></div>
+            </div>
+        </div>
+
+        <!-- 8. REVIEW PLAYERS MODAL (Lifetime Stats) -->
+        <div id="modal-review-players" class="modal-backdrop hidden">
+            <div class="modal-box">
+                <div class="modal-title">
+                    <span>Lifetime Player Stats</span>
+                    <button class="modal-close" data-close="modal-review-players">&times;</button>
+                </div>
+                <div id="review-players-list" class="flex-col gap-2" style="display:flex;"></div>
+            </div>
+        </div>
+
+        <!-- 9. SETTINGS MODAL -->
+        <div id="modal-settings" class="modal-backdrop hidden">
+            <div class="modal-box">
+                <div class="modal-title">
+                    <span>Settings</span>
+                    <button class="modal-close" data-close="modal-settings">&times;</button>
+                </div>
+                <label class="card flex items-center justify-between" style="padding:10px;cursor:pointer;">
+                    <span style="font-size:13px;font-weight:700;">Vibration / Haptic Feedback</span>
+                    <input type="checkbox" id="set-haptics" checked style="width:18px;height:18px;accent-color:#ff7f00;">
+                </label>
+                <button id="set-export-json" class="btn-secondary">Backup All Data (JSON)</button>
+                <button id="set-export-csv" class="btn-secondary">Export Active Match CSV</button>
+                <button id="set-reset-all" class="btn-danger">Reset All Saved Data</button>
+            </div>
+        </div>
+
+        <!-- 10. INSTRUCTIONS MODAL -->
+        <div id="modal-instructions" class="modal-backdrop hidden">
+            <div class="modal-box">
+                <div class="modal-title">
+                    <span>Instructions</span>
+                    <button class="modal-close" data-close="modal-instructions">&times;</button>
+                </div>
+                <div style="font-size:12px;line-height:1.5;color:rgba(255,255,255,0.9);display:flex;flex-direction:column;gap:8px;">
+                    <div><strong>• Ball-On Protection:</strong> The app highlights the legal ball(s) on (Red → Color → Colors in order). Tapping an invalid ball shows a warning instead of messing up your score.</div>
+                    <div><strong>• Multiple Reds in One Pot:</strong> Tap <code>x1 R</code> next to LONG to cycle <code>x1 → x2 → x3</code> before tapping Red. It automatically resets to <code>x1</code> after the shot.</div>
+                    <div><strong>• Automatic Safety Stats:</strong> Tapping <strong>Safe</strong> ends the turn with no prompt. If the next player pots a legal ball on their first shot, the safety logs as <em>Fail</em>; otherwise it logs as <em>Success</em>.</div>
+                    <div><strong>• Positional Play Success:</strong> Calculated automatically whenever you have a pot opportunity after potting a ball—if you continue the break or play safe, it's a positional success.</div>
+                    <div><strong>• Free Ball & Fouls:</strong> In the Foul menu you can log reds lost, call a Free Ball (unlocks any ball for the next shot), or choose Play Again (Current / Original position).</div>
+                    <div><strong>• Undo (Back):</strong> Reverts the entire table state, scores, reds left, breaks, and frame log.</div>
+                </div>
+                <button class="btn-primary" data-close="modal-instructions">Got It</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* =====================================================================
+           DATA MODEL & LOCALSTORAGE KEYS
+           ===================================================================== */
+        const KEYS = {
+            active: 'snooker_v3_active_match',
+            history: 'snooker_v3_match_history',
+            settings: 'snooker_v3_settings'
+        };
+
+        const BALLS = {
+            red:    { key: 'red',    name: 'Red',    pts: 1, hex: '#e60000', txt: '#fff' },
+            yellow: { key: 'yellow', name: 'Yellow', pts: 2, hex: '#f2c200', txt: '#111' },
+            green:  { key: 'green',  name: 'Green',  pts: 3, hex: '#00b300', txt: '#111' },
+            brown:  { key: 'brown',  name: 'Brown',  pts: 4, hex: '#994717', txt: '#fff' },
+            blue:   { key: 'blue',   name: 'Blue',   pts: 5, hex: '#0033dd', txt: '#fff' },
+            pink:   { key: 'pink',   name: 'Pink',   pts: 6, hex: '#c86488', txt: '#fff' },
+            black:  { key: 'black',  name: 'Black',  pts: 7, hex: '#1a1a1a', txt: '#fff' }
+        };
+        const COLOR_ORDER = [null, null, 'yellow', 'green', 'brown', 'blue', 'pink', 'black'];
+
+        let activeMatch = loadJSON(KEYS.active, null);
+        let matchHistory = loadJSON(KEYS.history, []);
+        let settings = loadJSON(KEYS.settings, { haptics: true });
+
+        // Temporary UI states
+        let nmCount = 2;
+        let nmTeamMode = false;
+        let nmBreakRule = 'alternate';
+        let selectedFoulPts = 4;
+        let foulRedsLost = 0;
+        let multiRedCount = 1;
+        let breaksFilterPlayer = 'ALL';
+        let breaksSort = 'highest'; // 'highest' | 'recent'
+        let toastTimer = null;
+
+        function loadJSON(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+        function saveActive() {
+            try {
+                if (activeMatch) {
+                    if (activeMatch.undoStack.length > 60) {
+                        activeMatch.undoStack = activeMatch.undoStack.slice(-60);
+                    }
+                    localStorage.setItem(KEYS.active, JSON.stringify(activeMatch));
+                } else {
+                    localStorage.removeItem(KEYS.active);
+                }
+            } catch (e) {}
+        }
+        function saveHistory() {
+            try { localStorage.setItem(KEYS.history, JSON.stringify(matchHistory)); } catch (e) {}
+        }
+        function saveSettings() {
+            try { localStorage.setItem(KEYS.settings, JSON.stringify(settings)); } catch (e) {}
+        }
+        function vibrate(ms = 12) {
+            if (settings.haptics && navigator.vibrate) {
+                try { navigator.vibrate(ms); } catch (e) {}
+            }
+        }
+        function showToast(msg, bg = '#990000') {
+            const el = document.getElementById('toast-banner');
+            el.textContent = msg;
+            el.style.background = bg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+        }
+        function pct(num, den) {
+            return den === 0 ? '—' : `${Math.round((num / den) * 100)}%`;
+        }
+        function escHtml(s) {
+            return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+        function nowTime() {
+            return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        /* =====================================================================
+           MATCH CREATION & STATE HELPERS
+           ===================================================================== */
+        function createEmptyStats() {
+            return {
+                potsMade: 0,
+                potsMissed: 0,
+                longMade: 0,
+                longMissed: 0,
+                safetyAttempts: 0,
+                safetySuccess: 0,
+                safetyFails: 0,
+                escapesSuccess: 0,
+                escapesFail: 0,
+                posSuccess: 0,
+                posAttempts: 0,
+                foulsCommitted: 0,
+                foulPointsConceded: 0,
+                totalPoints: 0,
+                highestBreak: 0,
+                breaks: [] // { frame, points, balls: ['red','black',...] }
+            };
+        }
+
+        function createMatch(names, isTeamMode, teamBreakRule, bestOf = 0) {
+            const players = names.map((name, idx) => ({
+                id: idx,
+                name: name.trim() || `Player ${idx + 1}`,
+                teamId: isTeamMode ? (idx % 2 === 0 ? 0 : 1) : idx,
+                framesWon: 0,
+                frameScore: 0,
+                framePottedBalls: [],
+                stats: createEmptyStats()
+            }));
+
+            const teams = isTeamMode ? [
+                { id: 0, name: `${players[0].name} & ${players[2].name}`, memberIds: [0, 2], framesWon: 0, frameScore: 0, framePottedBalls: [], nextMemberSlot: 0 },
+                { id: 1, name: `${players[1].name} & ${players[3].name}`, memberIds: [1, 3], framesWon: 0, frameScore: 0, framePottedBalls: [], nextMemberSlot: 0 }
+            ] : [];
+
+            return {
+                id: 'm_' + Date.now(),
+                startedAt: new Date().toLocaleString(),
+                bestOf: parseInt(bestOf, 10) || 0,
+                frameNumber: 1,
+                isTeamMode,
+                teamBreakRule,
+                players,
+                teams,
+                activePlayerIndex: 0,
+                activeTeamIndex: 0,
+
+                // Ball-on & countdown
+                redsRemaining: 15,
+                expecting: 'RED', // 'RED' | 'COLOR' | 'COLOR_SEQ'
+                nextColorVal: 2,  // 2=yellow ... 7=black
+                freeBallActive: false,
+
+                // Safety & break tracking
+                pendingSafety: null, // { playerId }
+                currentBreak: 0,
+                currentBreakBalls: [],
+                currentBreakOwnerId: 0,
+                justPottedInBreak: false, // used for positional play success
+                frameStarted: false,
+                isLongActive: false,
+
+                currentFrameLog: [],
+                completedFrames: [],
+                undoStack: []
+            };
+        }
+
+        function pushUndo() {
+            if (!activeMatch) return;
+            const snap = JSON.parse(JSON.stringify({ ...activeMatch, undoStack: [] }));
+            activeMatch.undoStack.push(snap);
+        }
+
+        function pointsRemaining() {
+            const m = activeMatch;
+            if (!m) return 0;
+            if (m.expecting === 'RED') return m.redsRemaining * 8 + 27;
+            if (m.expecting === 'COLOR') return m.redsRemaining * 8 + 27 + 7;
+            // COLOR_SEQ
+            let sum = 0;
+            for (let v = m.nextColorVal; v <= 7; v++) sum += v;
+            return sum;
+        }
+
+        function currentBallOnLabel() {
+            const m = activeMatch;
+            if (m.freeBallActive) return 'FREE BALL';
+            if (m.expecting === 'RED') return 'RED';
+            if (m.expecting === 'COLOR') return 'COLOR';
+            return m.nextColorVal <= 7 ? COLOR_ORDER[m.nextColorVal].toUpperCase() : 'DONE';
+        }
+
+        function addLog(text, badge = '', bg = 'rgba(255,255,255,0.16)') {
+            const p = activeMatch.players[activeMatch.activePlayerIndex];
+            activeMatch.currentFrameLog.unshift({
+                time: nowTime(),
+                player: p ? p.name : 'System',
+                text,
+                badge,
+                bg
+            });
+        }
+        function addSysLog(text, badge = '', bg = 'rgba(255,255,255,0.16)') {
+            activeMatch.currentFrameLog.unshift({ time: nowTime(), player: 'System', text, badge, bg });
+        }
+
+        function resolvePendingSafety(opponentPottedLegal) {
+            const m = activeMatch;
+            if (!m.pendingSafety) return;
+            const prev = m.players.find(p => p.id === m.pendingSafety.playerId);
+            if (prev) {
+                if (opponentPottedLegal) {
+                    prev.stats.safetyFails += 1;
+                    addSysLog(`Safety by ${prev.name} → FAIL`, 'SAFE ✗', '#991b1b');
+                } else {
+                    prev.stats.safetySuccess += 1;
+                    addSysLog(`Safety by ${prev.name} → SUCCESS`, 'SAFE ✓', '#0369a1');
+                }
+            }
+            m.pendingSafety = null;
+        }
+
+        function finalizeBreak() {
+            const m = activeMatch;
+            if (m.currentBreak > 0) {
+                const owner = m.players[m.currentBreakOwnerId] || m.players[m.activePlayerIndex];
+                owner.stats.breaks.push({
+                    frame: m.frameNumber,
+                    points: m.currentBreak,
+                    balls: [...m.currentBreakBalls],
+                    ts: Date.now()
+                });
+                if (m.currentBreak > owner.stats.highestBreak) {
+                    owner.stats.highestBreak = m.currentBreak;
+                }
+            }
+            m.currentBreak = 0;
+            m.currentBreakBalls = [];
+            m.justPottedInBreak = false;
+        }
+
+        function advanceTurn() {
+            const m = activeMatch;
+            if (m.isTeamMode) {
+                const curTeam = m.teams[m.activeTeamIndex];
+                if (m.teamBreakRule === 'keep') {
+                    curTeam.nextMemberSlot = (curTeam.nextMemberSlot + 1) % 2;
+                }
+                m.activeTeamIndex = (m.activeTeamIndex + 1) % 2;
+                const nextTeam = m.teams[m.activeTeamIndex];
+                m.activePlayerIndex = nextTeam.memberIds[nextTeam.nextMemberSlot];
+            } else {
+                m.activePlayerIndex = (m.activePlayerIndex + 1) % m.players.length;
+            }
+            m.currentBreakOwnerId = m.activePlayerIndex;
+        }
+
+        function resetFrameOnly(keepFramesWon = true) {
+            const m = activeMatch;
+            m.redsRemaining = 15;
+            m.expecting = 'RED';
+            m.nextColorVal = 2;
+            m.freeBallActive = false;
+            m.pendingSafety = null;
+            m.currentBreak = 0;
+            m.currentBreakBalls = [];
+            m.justPottedInBreak = false;
+            m.frameStarted = false;
+            m.isLongActive = false;
+            m.currentFrameLog = [];
+            multiRedCount = 1;
+            m.players.forEach(p => {
+                p.frameScore = 0;
+                p.framePottedBalls = [];
+                if (!keepFramesWon) p.framesWon = 0;
+            });
+            m.teams.forEach(t => {
+                t.frameScore = 0;
+                t.framePottedBalls = [];
+                t.nextMemberSlot = 0;
+                if (!keepFramesWon) t.framesWon = 0;
+            });
+        }
+
+        /* =====================================================================
+           CORE SHOT HANDLERS (WITH STRICT VALIDATION & MULTI-RED)
+           ===================================================================== */
+        function handlePotBall(ballKey) {
+            const m = activeMatch;
+            const ball = BALLS[ballKey];
+
+            // --- STRICT BALL-ON VALIDATION (unless Free Ball is active) ---
+            if (!m.freeBallActive) {
+                if (m.expecting === 'RED' && ballKey !== 'red') {
+                    vibrate(35);
+                    showToast(`Input error: You are on a RED ball! (Use Foul → Free Ball if applicable)`);
+                    return;
+                }
+                if (m.expecting === 'COLOR' && ballKey === 'red') {
+                    vibrate(35);
+                    showToast(`Input error: You are on a COLOR ball!`);
+                    return;
+                }
+                if (m.expecting === 'COLOR_SEQ') {
+                    const expectedKey = COLOR_ORDER[m.nextColorVal];
+                    if (ballKey !== expectedKey) {
+                        vibrate(35);
+                        showToast(`Input error: You are on ${expectedKey ? expectedKey.toUpperCase() : 'NO BALL'}!`);
+                        return;
+                    }
+                }
+            }
+
+            pushUndo();
+            vibrate(14);
+            m.frameStarted = true;
+            const p = m.players[m.activePlayerIndex];
+
+            // Resolve pending safety
+            if (m.pendingSafety) {
+                resolvePendingSafety(!m.freeBallActive);
+            }
+
+            // Positional play: if they had already potted a ball in this break, potting again = positional success!
+            if (m.justPottedInBreak) {
+                p.stats.posAttempts += 1;
+                p.stats.posSuccess += 1;
+            }
+
+            const wasFree = m.freeBallActive;
+            let count = (ballKey === 'red' && !wasFree) ? Math.min(multiRedCount, Math.max(1, m.redsRemaining)) : 1;
+            let pts = wasFree
+                ? (m.redsRemaining > 0 ? 1 : Math.min(m.nextColorVal, 7))
+                : (ball.pts * count);
+
+            // Start break owner if new break
+            if (m.currentBreak === 0) {
+                m.currentBreakOwnerId = p.id;
+            }
+
+            // Update scores & potted grids
+            p.frameScore += pts;
+            p.stats.totalPoints += pts;
+            for (let i = 0; i < count; i++) {
+                p.framePottedBalls.push({ key: ballKey, free: wasFree });
+                m.currentBreakBalls.push(ballKey);
+            }
+            if (m.isTeamMode) {
+                const t = m.teams[m.activeTeamIndex];
+                t.frameScore += pts;
+                for (let i = 0; i < count; i++) t.framePottedBalls.push({ key: ballKey, free: wasFree });
+            }
+
+            // Update stats
+            p.stats.potsMade += count;
+            if (m.isLongActive) p.stats.longMade += 1;
+
+            // Advance table state
+            if (wasFree) {
+                m.freeBallActive = false;
+                if (m.redsRemaining > 0) m.expecting = 'COLOR';
+            } else if (ballKey === 'red') {
+                m.redsRemaining = Math.max(0, m.redsRemaining - count);
+                m.expecting = 'COLOR';
+            } else if (m.expecting === 'COLOR') {
+                if (m.redsRemaining > 0) {
+                    m.expecting = 'RED';
+                } else {
+                    m.expecting = 'COLOR_SEQ';
+                    m.nextColorVal = 2;
+                }
+            } else if (m.expecting === 'COLOR_SEQ') {
+                if (ball.pts === m.nextColorVal && m.nextColorVal <= 7) {
+                    m.nextColorVal += 1;
+                }
+            }
+
+            m.currentBreak += pts;
+            m.justPottedInBreak = true;
+
+            const multiTxt = count > 1 ? ` ×${count}` : '';
+            const badge = wasFree ? `FREE +${pts}` : (m.isLongActive ? `LONG +${pts}` : `+${pts}`);
+            addLog(`Potted ${ball.name}${multiTxt}${wasFree ? ' (Free)' : ''}${m.isLongActive ? ' (Long)' : ''}`, badge, '#15803d');
+
+            m.isLongActive = false;
+            multiRedCount = 1;
+
+            // Alternate shooter in Scotch Doubles
+            if (m.isTeamMode && m.teamBreakRule === 'alternate') {
+                const t = m.teams[m.activeTeamIndex];
+                const nextSlot = t.memberIds[0] === m.activePlayerIndex ? 1 : 0;
+                t.nextMemberSlot = nextSlot;
+                m.activePlayerIndex = t.memberIds[nextSlot];
+            }
+
+            saveActive();
+            renderMatchApp();
+        }
+
+        function handleSafe() {
+            const m = activeMatch;
+            pushUndo();
+            vibrate(12);
+            const p = m.players[m.activePlayerIndex];
+            m.frameStarted = true;
+
+            if (m.pendingSafety) resolvePendingSafety(false);
+
+            // If playing safe after potting a ball in a break -> positional success
+            if (m.justPottedInBreak) {
+                p.stats.posAttempts += 1;
+                p.stats.posSuccess += 1;
+            }
+
+            p.stats.safetyAttempts += 1;
+            const owner = { playerId: p.id };
+            addLog('Played Safety', 'SAFE', '#0369a1');
+            finalizeBreak();
+            m.freeBallActive = false;
+            m.isLongActive = false;
+            multiRedCount = 1;
+            if (m.expecting === 'COLOR' && m.redsRemaining === 0) m.expecting = 'COLOR_SEQ';
+            else if (m.expecting === 'COLOR') m.expecting = 'RED';
+            advanceTurn();
+            m.pendingSafety = owner;
+            saveActive();
+            renderMatchApp();
+        }
+
+        function handleMiss() {
+            const m = activeMatch;
+            pushUndo();
+            vibrate(18);
+            const p = m.players[m.activePlayerIndex];
+            m.frameStarted = true;
+
+            if (m.pendingSafety) resolvePendingSafety(false);
+
+            // Missed after potting a ball in break -> positional fail
+            if (m.justPottedInBreak) {
+                p.stats.posAttempts += 1;
+            }
+
+            p.stats.potsMissed += 1;
+            if (m.isLongActive) p.stats.longMissed += 1;
+            addLog(`Missed pot${m.isLongActive ? ' (Long)' : ''}${m.currentBreak ? ` — break ${m.currentBreak}` : ''}`, m.isLongActive ? 'LONG MISS' : 'MISS', '#991b1b');
+            finalizeBreak();
+            m.freeBallActive = false;
+            m.isLongActive = false;
+            multiRedCount = 1;
+            if (m.expecting === 'COLOR' && m.redsRemaining === 0) m.expecting = 'COLOR_SEQ';
+            else if (m.expecting === 'COLOR') m.expecting = 'RED';
+            advanceTurn();
+            saveActive();
+            renderMatchApp();
+        }
+
+        function handleBreakOff() {
+            const m = activeMatch;
+            pushUndo();
+            vibrate(12);
+            m.frameStarted = true;
+            addLog('Break off shot', 'BREAK', 'rgba(255,255,255,0.22)');
+            finalizeBreak();
+            advanceTurn();
+            saveActive();
+            renderMatchApp();
+        }
+
+        function handleEscape(success) {
+            const m = activeMatch;
+            pushUndo();
+            vibrate(14);
+            const p = m.players[m.activePlayerIndex];
+            if (m.pendingSafety) resolvePendingSafety(false);
+            if (success) {
+                p.stats.escapesSuccess += 1;
+                addLog('Snooker Escape (Success)', 'ESC ✓', '#b45309');
+            } else {
+                p.stats.escapesFail += 1;
+                addLog('Snooker Escape (Fail)', 'ESC ✗', '#78350f');
+            }
+            finalizeBreak();
+            m.freeBallActive = false;
+            if (m.expecting === 'COLOR' && m.redsRemaining === 0) m.expecting = 'COLOR_SEQ';
+            else if (m.expecting === 'COLOR') m.expecting = 'RED';
+            advanceTurn();
+            saveActive();
+            renderMatchApp();
+        }
+
+        function handleConfirmFoul() {
+            const m = activeMatch;
+            const isFree = document.getElementById('foul-free-ball').checked;
+            const nextAction = document.querySelector('input[name="foul-next"]:checked').value;
+
+            pushUndo();
+            vibrate(25);
+            const p = m.players[m.activePlayerIndex];
+            if (m.pendingSafety) resolvePendingSafety(false);
+
+            let recipName = 'Opponent';
+            if (m.isTeamMode) {
+                const opp = m.teams[(m.activeTeamIndex + 1) % 2];
+                opp.frameScore += selectedFoulPts;
+                recipName = opp.name;
+            } else if (m.players.length === 2) {
+                const opp = m.players[(m.activePlayerIndex + 1) % 2];
+                opp.frameScore += selectedFoulPts;
+                opp.stats.totalPoints += selectedFoulPts;
+                recipName = opp.name;
+            } else {
+                const idx = parseInt(document.getElementById('foul-recip-select').value, 10);
+                if (m.players[idx]) {
+                    m.players[idx].frameScore += selectedFoulPts;
+                    m.players[idx].stats.totalPoints += selectedFoulPts;
+                    recipName = m.players[idx].name;
+                }
+            }
+
+            p.stats.foulsCommitted += 1;
+            p.stats.foulPointsConceded += selectedFoulPts;
+
+            if (foulRedsLost > 0) {
+                m.redsRemaining = Math.max(0, m.redsRemaining - foulRedsLost);
+                if (m.redsRemaining === 0 && m.expecting === 'RED') {
+                    m.expecting = 'COLOR_SEQ';
+                    m.nextColorVal = 2;
+                }
+            }
+
+            const notes = [];
+            if (foulRedsLost > 0) notes.push(`${foulRedsLost} red${foulRedsLost > 1 ? 's' : ''} lost`);
+            if (isFree) notes.push('Free Ball');
+            if (nextAction === 'again_current') notes.push('Play again');
+            if (nextAction === 'again_original') notes.push('Re-spot');
+
+            addLog(`Foul (-${selectedFoulPts} to ${recipName})${notes.length ? ' • ' + notes.join(', ') : ''}`, `FOUL ${selectedFoulPts}`, '#7f1d1d');
+            finalizeBreak();
+            m.freeBallActive = isFree;
+            m.isLongActive = false;
+            multiRedCount = 1;
+
+            if (nextAction === 'next') {
+                if (m.expecting === 'COLOR' && m.redsRemaining === 0) m.expecting = 'COLOR_SEQ';
+                else if (m.expecting === 'COLOR') m.expecting = 'RED';
+                advanceTurn();
+            }
+
+            closeModal('modal-foul');
+            saveActive();
+            renderMatchApp();
+        }
+
+        function handleUndo() {
+            if (!activeMatch || activeMatch.undoStack.length === 0) return;
+            vibrate(10);
+            const prev = activeMatch.undoStack.pop();
+            const stack = activeMatch.undoStack;
+            activeMatch = prev;
+            activeMatch.undoStack = stack;
+            saveActive();
+            renderMatchApp();
+        }
+
+        /* =====================================================================
+           RENDERING
+           ===================================================================== */
+        function renderMiniBalls(arr, minSlots = 16) {
+            const total = Math.max(minSlots, Math.ceil(arr.length / 8) * 8);
+            let h = '<div class="pot-grid">';
+            for (let i = 0; i < total; i++) {
+                if (i < arr.length) {
+                    const item = arr[i];
+                    const b = BALLS[item.key] || BALLS.red;
+                    h += `<span class="pot-dot filled" style="background:${b.hex};color:${b.txt};">${item.free ? 'F' : ''}</span>`;
+                } else {
+                    h += '<span class="pot-dot empty"></span>';
+                }
+            }
+            return h + '</div>';
+        }
+
+        function renderScoreboard() {
+            const m = activeMatch;
+            const el = document.getElementById('scoreboard-container');
+            if (m.isTeamMode) {
+                el.innerHTML = `<div class="sb-grid-2">` + m.teams.map((t, tIdx) => {
+                    const active = tIdx === m.activeTeamIndex;
+                    const m0 = m.players[t.memberIds[0]];
+                    const m1 = m.players[t.memberIds[1]];
+                    return `
+                        <div class="sb-card ${active ? 'active' : ''}">
+                            <div class="sb-name-bar">
+                                <span class="sb-name-text truncate">${tIdx === 0 ? 'Team A' : 'Team B'}</span>
+                                <span class="sb-frames-pill">${t.framesWon}F</span>
+                            </div>
+                            <div class="sb-team-members">
+                                <button class="sb-member-btn ${m.activePlayerIndex === m0.id ? 'active' : ''}" onclick="switchActivePlayer(${m0.id})">${escHtml(m0.name)}</button>
+                                <button class="sb-member-btn ${m.activePlayerIndex === m1.id ? 'active' : ''}" onclick="switchActivePlayer(${m1.id})">${escHtml(m1.name)}</button>
+                            </div>
+                            <div class="sb-score tabular">${t.frameScore}</div>
+                            ${renderMiniBalls(t.framePottedBalls, 16)}
+                        </div>`;
+                }).join('') + `</div>`;
+                return;
+            }
+            const gridCls = m.players.length === 3 ? 'sb-grid-3' : 'sb-grid-2';
+            const compact = m.players.length >= 3;
+            el.innerHTML = `<div class="${gridCls}">` + m.players.map((p, idx) => `
+                <div class="sb-card ${idx === m.activePlayerIndex ? 'active' : ''}" onclick="switchActivePlayer(${idx})">
+                    <div class="sb-name-bar">
+                        <span class="sb-name-text truncate">${escHtml(p.name)}</span>
+                        <span class="sb-frames-pill">${p.framesWon}F</span>
+                    </div>
+                    <div class="sb-score tabular ${compact ? 'compact' : ''}">${p.frameScore}</div>
+                    ${renderMiniBalls(p.framePottedBalls, compact ? 8 : 16)}
+                </div>`).join('') + `</div>`;
+        }
+
+        window.switchActivePlayer = function(idx) {
+            const m = activeMatch;
+            if (!m || idx === m.activePlayerIndex) return;
+            pushUndo();
+            finalizeBreak();
+            m.activePlayerIndex = idx;
+            m.currentBreakOwnerId = idx;
+            if (m.isTeamMode) {
+                const p = m.players[idx];
+                m.activeTeamIndex = p.teamId;
+                const t = m.teams[p.teamId];
+                t.nextMemberSlot = t.memberIds[0] === idx ? 0 : 1;
+            }
+            saveActive();
+            renderMatchApp();
+        };
+
+        function renderAheadBanner() {
+            const m = activeMatch;
+            const rem = pointsRemaining();
+            const list = m.isTeamMode ? m.teams : m.players;
+            const sorted = [...list].sort((a, b) => b.frameScore - a.frameScore);
+            const lead = sorted[0].frameScore - sorted[1].frameScore;
+            const el = document.getElementById('ahead-banner');
+            if (lead > rem && m.frameStarted) {
+                el.textContent = `${sorted[0].name} is ${lead} pts ahead with ${rem} remaining (Snookers Required!)`;
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        function renderBallHighlights() {
+            const m = activeMatch;
+            document.querySelectorAll('.gloss-btn[data-ball]').forEach(btn => {
+                const k = btn.dataset.ball;
+                btn.classList.remove('expected-ball', 'dimmed-ball');
+                if (m.freeBallActive) {
+                    btn.classList.add('expected-ball');
+                    return;
+                }
+                if (m.expecting === 'RED') {
+                    btn.classList.add(k === 'red' ? 'expected-ball' : 'dimmed-ball');
+                } else if (m.expecting === 'COLOR') {
+                    btn.classList.add(k !== 'red' ? 'expected-ball' : 'dimmed-ball');
+                } else if (m.expecting === 'COLOR_SEQ') {
+                    const exp = COLOR_ORDER[m.nextColorVal];
+                    btn.classList.add(k === exp ? 'expected-ball' : 'dimmed-ball');
+                }
+            });
+        }
+
+        function renderMatchApp() {
+            const m = activeMatch;
+            if (!m) return showHomeScreen();
+
+            document.getElementById('hdr-frame-num').textContent = m.frameNumber;
+            document.getElementById('hdr-mode-tag').classList.toggle('hidden', !m.isTeamMode);
+            document.getElementById('btn-undo').disabled = m.undoStack.length === 0;
+
+            document.getElementById('strip-reds').textContent = m.redsRemaining;
+            document.getElementById('strip-pts-rem').textContent = pointsRemaining();
+            document.getElementById('strip-ball-on').textContent = currentBallOnLabel();
+            document.getElementById('strip-break').textContent = m.currentBreak;
+
+            const activeP = m.players[m.activePlayerIndex];
+            document.getElementById('turn-banner-text').textContent = !m.frameStarted
+                ? `${activeP.name} to break.`
+                : `${activeP.name} — on ${currentBallOnLabel()}`;
+            document.getElementById('badge-free-ball').classList.toggle('hidden', !m.freeBallActive);
+            document.getElementById('badge-pending-safe').classList.toggle('hidden', !m.pendingSafety);
+
+            const mrBtn = document.getElementById('btn-multi-red');
+            mrBtn.textContent = `x${multiRedCount} R`;
+            mrBtn.classList.toggle('active-multi', multiRedCount > 1);
+
+            const lp = document.getElementById('long-pill');
+            lp.classList.toggle('active', m.isLongActive);
+            lp.textContent = m.isLongActive ? 'LONG ON' : 'LONG';
+
+            // Inline frame log
+            document.getElementById('log-count').textContent = `${m.currentFrameLog.length} events`;
+            const logEl = document.getElementById('match-frame-log');
+            logEl.innerHTML = m.currentFrameLog.length === 0
+                ? `<div style="font-size:11px;color:rgba(255,255,255,0.55);text-align:center;padding:8px;">Ready — tap Break Off or a Red ball.</div>`
+                : m.currentFrameLog.map(row => `
+                    <div class="log-row">
+                        <div class="truncate"><strong>${escHtml(row.player)}:</strong> ${escHtml(row.text)}</div>
+                        ${row.badge ? `<span class="log-badge" style="background:${row.bg};">${row.badge}</span>` : ''}
+                    </div>`).join('');
+
+            renderScoreboard();
+            renderAheadBanner();
+            renderBallHighlights();
+            renderStatsTab();
+            renderBreaksTab();
+        }
+
+        function renderStatsTab() {
+            const m = activeMatch;
+            document.getElementById('stats-mode-tag').textContent = m.isTeamMode
+                ? `2v2 (${m.teamBreakRule === 'alternate' ? 'Alt Shot' : 'Keep Break'})`
+                : `${m.players.length}P Match`;
+
+            document.getElementById('stats-container').innerHTML = m.players.map(p => {
+                const s = p.stats;
+                const potAtt = s.potsMade + s.potsMissed;
+                const longAtt = s.longMade + s.longMissed;
+                const safeRes = s.safetySuccess + s.safetyFails;
+                const escAtt = s.escapesSuccess + s.escapesFail;
+                const avgBreak = s.breaks.length > 0
+                    ? (s.breaks.reduce((a, b) => a + b.points, 0) / s.breaks.length).toFixed(1)
+                    : '0.0';
+
+                return `
+                    <div class="card">
+                        <div class="flex items-center justify-between" style="border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:6px;">
+                            <div>
+                                <div style="font-size:15px;font-weight:900;">${escHtml(p.name)}</div>
+                                <div style="font-size:10px;color:rgba(255,255,255,0.68);">Total Pts: ${s.totalPoints} • Fouls: ${s.foulsCommitted} (${s.foulPointsConceded} pts)</div>
+                            </div>
+                            <div style="text-align:right;">
+                                <div class="stat-box-lbl">High Break</div>
+                                <div style="font-size:20px;font-weight:900;color:#ff9d3b;line-height:1;">${s.highestBreak}</div>
+                            </div>
+                        </div>
+                        <div class="stats-grid-2">
+                            <div class="stat-box">
+                                <div class="stat-box-lbl">Pot Success</div>
+                                <div class="stat-box-val" style="color:#86efac;">${pct(s.potsMade, potAtt)}</div>
+                                <div class="stat-box-sub">${s.potsMade}/${potAtt}</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-box-lbl">Long Pot</div>
+                                <div class="stat-box-val" style="color:#fde047;">${pct(s.longMade, longAtt)}</div>
+                                <div class="stat-box-sub">${s.longMade}/${longAtt}</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-box-lbl">Safety Success</div>
+                                <div class="stat-box-val" style="color:#7dd3fc;">${pct(s.safetySuccess, safeRes)}</div>
+                                <div class="stat-box-sub">${s.safetySuccess}/${safeRes} (${s.safetyAttempts} played)</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-box-lbl">Escape Success</div>
+                                <div class="stat-box-val" style="color:#fdba74;">${pct(s.escapesSuccess, escAtt)}</div>
+                                <div class="stat-box-sub">${s.escapesSuccess}/${escAtt}</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-box-lbl">Positional Play</div>
+                                <div class="stat-box-val" style="color:#c4b5fd;">${pct(s.posSuccess, s.posAttempts)}</div>
+                                <div class="stat-box-sub">${s.posSuccess}/${s.posAttempts} next-shot</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-box-lbl">Average Break</div>
+                                <div class="stat-box-val" style="color:#f9a8d4;">${avgBreak}</div>
+                                <div class="stat-box-sub">${s.breaks.length} breaks</div>
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function renderBreaksTab() {
+            const m = activeMatch;
+            // Filter chips
+            const bar = document.getElementById('breaks-filter-bar');
+            bar.innerHTML = `<button class="filter-chip ${breaksFilterPlayer === 'ALL' ? 'active' : ''}" onclick="setBreaksFilter('ALL')">All</button>` +
+                m.players.map(p => `<button class="filter-chip ${breaksFilterPlayer === p.name ? 'active' : ''}" onclick="setBreaksFilter('${escHtml(p.name)}')">${escHtml(p.name)}</button>`).join('');
+            document.getElementById('btn-breaks-sort').textContent = breaksSort === 'highest' ? 'Sort: Highest' : 'Sort: Recent';
+
+            // Collect all breaks
+            let all = [];
+            m.players.forEach(p => {
+                p.stats.breaks.forEach(b => all.push({ player: p.name, ...b }));
+            });
+            if (breaksFilterPlayer !== 'ALL') all = all.filter(x => x.player === breaksFilterPlayer);
+            all.sort((a, b) => breaksSort === 'highest' ? b.points - a.points : (b.ts || 0) - (a.ts || 0));
+
+            const listEl = document.getElementById('breaks-list-container');
+            listEl.innerHTML = all.length === 0
+                ? `<div class="card text-center" style="font-size:12px;color:rgba(255,255,255,0.65);">No breaks recorded yet. Complete a visit with points to see breaks here!</div>`
+                : all.map(b => `
+                    <div class="card" style="padding:8px 10px;">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <strong style="font-size:13px;">${escHtml(b.player)}</strong>
+                                <span style="font-size:10px;color:rgba(255,255,255,0.65);margin-left:6px;">Frame ${b.frame}</span>
+                            </div>
+                            <strong class="tabular" style="font-size:18px;color:#ff9d3b;">${b.points}</strong>
+                        </div>
+                        <div class="break-balls-row">
+                            ${b.balls.map(k => `<span class="pot-dot filled" style="background:${BALLS[k].hex};color:${BALLS[k].txt};width:14px;height:14px;"></span>`).join('')}
+                        </div>
+                    </div>`).join('');
+        }
+        window.setBreaksFilter = function(val) { breaksFilterPlayer = val; renderBreaksTab(); };
+
+        /* =====================================================================
+           NAVIGATION & MODALS
+           ===================================================================== */
+        function showHomeScreen() {
+            document.getElementById('screen-home').classList.remove('hidden');
+            document.getElementById('screen-app').classList.add('hidden');
+            document.getElementById('home-continue').disabled = !activeMatch;
+        }
+        function showMatchScreen() {
+            document.getElementById('screen-home').classList.add('hidden');
+            document.getElementById('screen-app').classList.remove('hidden');
+            renderMatchApp();
+        }
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        document.querySelectorAll('[data-close]').forEach(btn => {
+            btn.addEventListener('click', () => closeModal(btn.dataset.close));
+        });
+
+        // Home buttons
+        document.getElementById('home-start-new').addEventListener('click', () => {
+            renderNewMatchInputs();
+            openModal('modal-new-match');
+        });
+        document.getElementById('home-continue').addEventListener('click', () => {
+            if (activeMatch) showMatchScreen();
+        });
+        document.getElementById('home-review-matches').addEventListener('click', () => {
+            const listEl = document.getElementById('review-matches-list');
+            listEl.innerHTML = matchHistory.length === 0
+                ? `<div style="font-size:12px;color:rgba(255,255,255,0.65);text-align:center;padding:10px;">No saved matches yet. End a match from the Menu to save it here.</div>`
+                : matchHistory.map((mh, i) => `
+                    <div class="card" style="padding:8px;">
+                        <div class="flex items-center justify-between">
+                            <strong style="font-size:12px;color:#ffaa44;">${escHtml(mh.summary)}</strong>
+                            <button onclick="deleteHistoryMatch(${i})" style="background:none;border:none;color:#fca5a5;font-size:11px;font-weight:700;cursor:pointer;">Delete</button>
+                        </div>
+                        <div style="font-size:10px;color:rgba(255,255,255,0.65);margin-top:2px;">${escHtml(mh.startedAt)} • ${mh.framesCount} frame(s)</div>
+                    </div>`).join('');
+            openModal('modal-review-matches');
+        });
+        window.deleteHistoryMatch = function(i) {
+            matchHistory.splice(i, 1);
+            saveHistory();
+            document.getElementById('home-review-matches').click();
+        };
+
+        document.getElementById('home-review-players').addEventListener('click', () => {
+            const agg = {};
+            const ingest = (match) => {
+                if (!match || !match.players) return;
+                match.players.forEach(p => {
+                    if (!agg[p.name]) agg[p.name] = createEmptyStats();
+                    const a = agg[p.name], s = p.stats;
+                    a.potsMade += s.potsMade; a.potsMissed += s.potsMissed;
+                    a.longMade += s.longMade; a.longMissed += s.longMissed;
+                    a.safetySuccess += s.safetySuccess; a.safetyFails += s.safetyFails;
+                    a.escapesSuccess += s.escapesSuccess; a.escapesFail += s.escapesFail;
+                    a.posSuccess += s.posSuccess; a.posAttempts += s.posAttempts;
+                    a.totalPoints += s.totalPoints;
+                    a.highestBreak = Math.max(a.highestBreak, s.highestBreak);
+                    a.breaks.push(...s.breaks);
+                });
+            };
+            matchHistory.forEach(ingest);
+            if (activeMatch) ingest(activeMatch);
+            const names = Object.keys(agg);
+            document.getElementById('review-players-list').innerHTML = names.length === 0
+                ? `<div style="font-size:12px;color:rgba(255,255,255,0.65);text-align:center;padding:10px;">Play a match to accumulate lifetime player stats.</div>`
+                : names.map(name => {
+                    const s = agg[name];
+                    const avgB = s.breaks.length ? (s.breaks.reduce((x,y)=>x+y.points,0)/s.breaks.length).toFixed(1) : '0.0';
+                    return `<div class="card" style="padding:8px;">
+                        <div class="flex items-center justify-between"><strong>${escHtml(name)}</strong><span style="color:#ff9d3b;font-weight:800;">HB: ${s.highestBreak}</span></div>
+                        <div style="font-size:10.5px;color:rgba(255,255,255,0.8);margin-top:3px;">
+                            Pot: ${pct(s.potsMade, s.potsMade+s.potsMissed)} • Long: ${pct(s.longMade, s.longMade+s.longMissed)} • Safe: ${pct(s.safetySuccess, s.safetySuccess+s.safetyFails)} • Avg Brk: ${avgB}
+                        </div>
+                    </div>`;
+                }).join('');
+            openModal('modal-review-players');
+        });
+
+        document.getElementById('home-settings').addEventListener('click', () => {
+            document.getElementById('set-haptics').checked = settings.haptics;
+            openModal('modal-settings');
+        });
+        document.getElementById('home-instructions').addEventListener('click', () => openModal('modal-instructions'));
+
+        // New Match Setup modal
+        function renderNewMatchInputs() {
+            document.querySelectorAll('.nm-count').forEach(b => b.classList.toggle('active', parseInt(b.dataset.n,10) === nmCount));
+            document.getElementById('nm-4p-options').classList.toggle('hidden', nmCount !== 4);
+            document.getElementById('nm-fmt-ind').classList.toggle('active', !nmTeamMode);
+            document.getElementById('nm-fmt-team').classList.toggle('active', nmTeamMode);
+            document.getElementById('nm-team-rule-wrap').classList.toggle('hidden', !(nmCount === 4 && nmTeamMode));
+            document.getElementById('nm-rule-alt').classList.toggle('active', nmBreakRule === 'alternate');
+            document.getElementById('nm-rule-keep').classList.toggle('active', nmBreakRule === 'keep');
+
+            const defs = ['Brian', 'Daniel', 'Alex', 'Sam'];
+            const lbls = (nmCount === 4 && nmTeamMode) ? ['Team A — P1', 'Team B — P2', 'Team A — P3', 'Team B — P4'] : ['Player 1', 'Player 2', 'Player 3', 'Player 4'];
+            let html = '';
+            for (let i = 0; i < nmCount; i++) {
+                html += `<div><label class="field-lbl">${lbls[i]}</label><input class="inp-dark nm-name-inp" value="${defs[i]}" /></div>`;
+            }
+            document.getElementById('nm-names-wrap').innerHTML = html;
+        }
+        document.querySelectorAll('.nm-count').forEach(btn => btn.addEventListener('click', () => {
+            nmCount = parseInt(btn.dataset.n, 10);
+            if (nmCount !== 4) nmTeamMode = false;
+            renderNewMatchInputs();
+        }));
+        document.getElementById('nm-fmt-ind').addEventListener('click', () => { nmTeamMode = false; renderNewMatchInputs(); });
+        document.getElementById('nm-fmt-team').addEventListener('click', () => { nmTeamMode = true; renderNewMatchInputs(); });
+        document.getElementById('nm-rule-alt').addEventListener('click', () => { nmBreakRule = 'alternate'; renderNewMatchInputs(); });
+        document.getElementById('nm-rule-keep').addEventListener('click', () => { nmBreakRule = 'keep'; renderNewMatchInputs(); });
+
+        document.getElementById('nm-confirm-start').addEventListener('click', () => {
+            const names = Array.from(document.querySelectorAll('.nm-name-inp')).map(i => i.value);
+            const bestOf = document.getElementById('nm-best-of').value;
+            activeMatch = createMatch(names, nmCount === 4 && nmTeamMode, nmBreakRule, bestOf);
+            breaksFilterPlayer = 'ALL';
+            saveActive();
+            closeModal('modal-new-match');
+            showMatchScreen();
+        });
+
+        // Header & Menu actions
+        document.getElementById('btn-go-home').addEventListener('click', showHomeScreen);
+        document.getElementById('btn-menu').addEventListener('click', () => openModal('modal-match-menu'));
+        document.getElementById('btn-undo').addEventListener('click', handleUndo);
+
+        document.getElementById('menu-go-home').addEventListener('click', () => { closeModal('modal-match-menu'); showHomeScreen(); });
+        document.getElementById('menu-rerack').addEventListener('click', () => {
+            pushUndo();
+            resetFrameOnly(true);
+            closeModal('modal-match-menu');
+            saveActive();
+            renderMatchApp();
+            showToast('Frame re-racked!', '#0369a1');
+        });
+        document.getElementById('menu-concede-frame').addEventListener('click', () => {
+            closeModal('modal-match-menu');
+            const m = activeMatch;
+            const list = m.isTeamMode ? m.teams : m.players;
+            const maxS = Math.max(...list.map(x => x.frameScore));
+            const leadIdx = list.findIndex(x => x.frameScore === maxS);
+            document.getElementById('ef-num').textContent = m.frameNumber;
+            document.getElementById('ef-summary').textContent = list.map(x => `${x.name}: ${x.frameScore}`).join(' | ');
+            document.getElementById('ef-winner-select').innerHTML = list.map((x,i)=>`<option value="${i}" ${i===leadIdx?'selected':''}>${escHtml(x.name)} (${x.frameScore})</option>`).join('');
+            openModal('modal-end-frame');
+        });
+        document.getElementById('ef-confirm').addEventListener('click', () => {
+            const m = activeMatch;
+            const wIdx = parseInt(document.getElementById('ef-winner-select').value, 10);
+            pushUndo();
+            finalizeBreak();
+            const list = m.isTeamMode ? m.teams : m.players;
+            if (list[wIdx]) list[wIdx].framesWon += 1;
+            m.completedFrames.push({ frame: m.frameNumber, winner: list[wIdx]?.name || '' });
+            m.frameNumber += 1;
+            resetFrameOnly(true);
+            closeModal('modal-end-frame');
+            saveActive();
+            renderMatchApp();
+        });
+        document.getElementById('menu-end-match').addEventListener('click', () => {
+            const m = activeMatch;
+            finalizeBreak();
+            const list = m.isTeamMode ? m.teams : m.players;
+            const summary = list.map(x => `${x.name} (${x.framesWon})`).join(' vs ');
+            matchHistory.unshift({
+                id: m.id,
+                startedAt: m.startedAt,
+                framesCount: m.completedFrames.length || 1,
+                summary,
+                players: m.players
+            });
+            saveHistory();
+            activeMatch = null;
+            saveActive();
+            closeModal('modal-match-menu');
+            showHomeScreen();
+            showToast('Match saved to Review Matches!', '#15803d');
+        });
+
+        // Correction Modal
+        let corrReds = 15;
+        document.getElementById('menu-correction').addEventListener('click', () => {
+            closeModal('modal-match-menu');
+            const m = activeMatch;
+            corrReds = m.redsRemaining;
+            document.getElementById('corr-reds-val').textContent = corrReds;
+            document.getElementById('corr-colors-stage-wrap').classList.toggle('hidden', corrReds > 0);
+            document.getElementById('corr-next-color').value = String(m.nextColorVal);
+
+            const list = m.isTeamMode ? m.teams : m.players;
+            document.getElementById('corr-scores-wrap').innerHTML = list.map((x, idx) => `
+                <div class="flex items-center justify-between gap-2 card" style="padding:7px 9px;">
+                    <span style="font-size:12px;font-weight:800;" class="truncate">${escHtml(x.name)}</span>
+                    <input type="number" class="inp-dark corr-score-inp" data-idx="${idx}" value="${x.frameScore}" style="width:78px;text-align:center;" />
+                </div>`).join('');
+            openModal('modal-correction');
+        });
+        document.getElementById('corr-reds-minus').addEventListener('click', () => {
+            corrReds = Math.max(0, corrReds - 1);
+            document.getElementById('corr-reds-val').textContent = corrReds;
+            document.getElementById('corr-colors-stage-wrap').classList.toggle('hidden', corrReds > 0);
+        });
+        document.getElementById('corr-reds-plus').addEventListener('click', () => {
+            corrReds = Math.min(15, corrReds + 1);
+            document.getElementById('corr-reds-val').textContent = corrReds;
+            document.getElementById('corr-colors-stage-wrap').classList.toggle('hidden', corrReds > 0);
+        });
+        document.getElementById('corr-apply').addEventListener('click', () => {
+            const m = activeMatch;
+            pushUndo();
+            const list = m.isTeamMode ? m.teams : m.players;
+            document.querySelectorAll('.corr-score-inp').forEach(inp => {
+                const idx = parseInt(inp.dataset.idx, 10);
+                list[idx].frameScore = Math.max(0, parseInt(inp.value, 10) || 0);
+            });
+            m.redsRemaining = corrReds;
+            if (corrReds === 0) {
+                m.expecting = 'COLOR_SEQ';
+                m.nextColorVal = parseInt(document.getElementById('corr-next-color').value, 10);
+            } else {
+                m.expecting = 'RED';
+            }
+            addSysLog('Manual correction applied', 'EDIT', '#4b5563');
+            closeModal('modal-correction');
+            saveActive();
+            renderMatchApp();
+        });
+
+        // Keypad listeners
+        document.querySelectorAll('.gloss-btn[data-ball]').forEach(btn => {
+            btn.addEventListener('click', () => handlePotBall(btn.dataset.ball));
+        });
+        document.getElementById('btn-miss').addEventListener('click', handleMiss);
+        document.getElementById('btn-safe').addEventListener('click', handleSafe);
+        document.getElementById('btn-break-off').addEventListener('click', handleBreakOff);
+        document.getElementById('btn-multi-red').addEventListener('click', () => {
+            multiRedCount = multiRedCount >= 3 ? 1 : multiRedCount + 1;
+            renderMatchApp();
+        });
+        document.getElementById('btn-long-toggle').addEventListener('click', () => {
+            activeMatch.isLongActive = !activeMatch.isLongActive;
+            renderMatchApp();
+        });
+
+        // Escape modal
+        document.getElementById('btn-escape').addEventListener('click', () => {
+            document.getElementById('escape-msg').textContent = `Did ${activeMatch.players[activeMatch.activePlayerIndex].name} escape the snooker?`;
+            openModal('modal-escape');
+        });
+        document.getElementById('escape-success').addEventListener('click', () => { closeModal('modal-escape'); handleEscape(true); });
+        document.getElementById('escape-fail').addEventListener('click', () => { closeModal('modal-escape'); handleEscape(false); });
+
+        // Foul modal
+        document.getElementById('btn-foul').addEventListener('click', () => {
+            const m = activeMatch;
+            selectedFoulPts = 4; foulRedsLost = 0;
+            document.getElementById('foul-player-lbl').textContent = m.players[m.activePlayerIndex].name;
+            document.getElementById('foul-reds-max').textContent = m.redsRemaining;
+            document.getElementById('foul-reds-val').textContent = '0';
+            document.getElementById('foul-free-ball').checked = false;
+            document.querySelector('input[name="foul-next"][value="next"]').checked = true;
+            document.querySelectorAll('.foul-pts').forEach(b => b.classList.toggle('active', b.dataset.p === '4'));
+
+            const showRecip = !m.isTeamMode && m.players.length > 2;
+            document.getElementById('foul-recip-wrap').classList.toggle('hidden', !showRecip);
+            if (showRecip) {
+                const nextIdx = (m.activePlayerIndex + 1) % m.players.length;
+                document.getElementById('foul-recip-select').innerHTML = m.players.map((p,i)=>`<option value="${i}" ${i===nextIdx?'selected':''}>${escHtml(p.name)}</option>`).join('');
+            }
+            openModal('modal-foul');
+        });
+        document.querySelectorAll('.foul-pts').forEach(b => b.addEventListener('click', () => {
+            selectedFoulPts = parseInt(b.dataset.p, 10);
+            document.querySelectorAll('.foul-pts').forEach(x => x.classList.toggle('active', x === b));
+        }));
+        document.getElementById('foul-reds-minus').addEventListener('click', () => {
+            foulRedsLost = Math.max(0, foulRedsLost - 1);
+            document.getElementById('foul-reds-val').textContent = foulRedsLost;
+        });
+        document.getElementById('foul-reds-plus').addEventListener('click', () => {
+            foulRedsLost = Math.min(activeMatch.redsRemaining, foulRedsLost + 1);
+            document.getElementById('foul-reds-val').textContent = foulRedsLost;
+        });
+        document.getElementById('foul-confirm').addEventListener('click', handleConfirmFoul);
+
+        // Tabs & Breaks sort
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const t = btn.dataset.tab;
+                document.getElementById('tab-match').style.display = t === 'match' ? 'flex' : 'none';
+                document.getElementById('tab-stats').classList.toggle('hidden', t !== 'stats');
+                document.getElementById('tab-breaks').classList.toggle('hidden', t !== 'breaks');
+                document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+                if (t === 'stats') renderStatsTab();
+                if (t === 'breaks') renderBreaksTab();
+            });
+        });
+        document.getElementById('btn-breaks-sort').addEventListener('click', () => {
+            breaksSort = breaksSort === 'highest' ? 'recent' : 'highest';
+            renderBreaksTab();
+        });
+
+        // Exports & Settings
+        function download(name, text, type) {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([text], { type }));
+            a.download = name; a.click();
+        }
+        function exportJSON() {
+            download(`mysnookerstats-backup-${Date.now()}.json`, JSON.stringify({ activeMatch, matchHistory }, null, 2), 'application/json');
+        }
+        function exportCSV() {
+            if (!activeMatch) return showToast('No active match to export');
+            const hdr = ['Player','Pots Made','Pots Missed','Pot %','Long %','Safety %','Escape %','Positional %','Avg Break','High Break','Fouls'];
+            const rows = activeMatch.players.map(p => {
+                const s = p.stats;
+                const avg = s.breaks.length ? (s.breaks.reduce((a,b)=>a+b.points,0)/s.breaks.length).toFixed(1) : '0.0';
+                return [`"${p.name}"`, s.potsMade, s.potsMissed, pct(s.potsMade,s.potsMade+s.potsMissed), pct(s.longMade,s.longMade+s.longMissed), pct(s.safetySuccess,s.safetySuccess+s.safetyFails), pct(s.escapesSuccess,s.escapesSuccess+s.escapesFail), pct(s.posSuccess,s.posAttempts), avg, s.highestBreak, s.foulsCommitted].join(',');
+            });
+            download(`mysnookerstats-match-${Date.now()}.csv`, [hdr.join(','), ...rows].join('\n'), 'text/csv');
+        }
+        document.getElementById('btn-breaks-json').addEventListener('click', exportJSON);
+        document.getElementById('btn-breaks-csv').addEventListener('click', exportCSV);
+        document.getElementById('set-export-json').addEventListener('click', exportJSON);
+        document.getElementById('set-export-csv').addEventListener('click', exportCSV);
+        document.getElementById('set-haptics').addEventListener('change', e => {
+            settings.haptics = e.target.checked; saveSettings();
+        });
+        document.getElementById('set-reset-all').addEventListener('click', () => {
+            activeMatch = null; matchHistory = [];
+            saveActive(); saveHistory();
+            closeModal('modal-settings');
+            showHomeScreen();
+            showToast('All saved data cleared.', '#0369a1');
+        });
+
+        // Boot on Home Screen
+        showHomeScreen();
+    </script>
+</body>
+</html>
