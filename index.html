@@ -2,11 +2,17 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#4a7c10">
+    <!-- Deliberately NO viewport-fit=cover: with it, iOS slides the page under its
+         frosted status-bar / home-indicator bars, which blurred the header text and
+         clipped the bottom navigation. Without it the layout viewport is the safe
+         area, so everything stays sharp and on-screen. The env(safe-area-inset-*)
+         padding below still applies on any device/browser that reports insets. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#3e6a0d">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <title>mySnookerStats — Pro Tracker v4.1</title>
+    <title>MySnookerJourney — v4.4</title>
     <style>
         /* ================= RESET & SAFE FULL-HEIGHT LAYOUT ================= */
         *, *::before, *::after {
@@ -31,11 +37,12 @@
         #app {
             display: flex;
             flex-direction: column;
-            width: 100%;
-            max-width: 440px;
-            height: 100%;
-            min-height: 100vh;
-            max-height: 100dvh;
+            width: min(100%, 440px);
+            /* dvh = the actually-visible height. Do NOT add min-height:100vh here:
+               min-height wins over max-height, and on iOS 100vh is taller than the
+               visible area, which pushed the bottom nav off the screen. */
+            height: 100vh;
+            height: 100dvh;
             background: radial-gradient(circle at 50% 25%, #5c9116 0%, #4a7c10 55%, #3d5d00 100%);
             box-shadow: 0 0 40px rgba(0, 0, 0, 0.55);
             position: relative;
@@ -43,15 +50,16 @@
         }
         .hidden { display: none !important; }
 
-        /* ================= HOME SCREEN (mySnookerStats style) ================= */
+        /* ================= HOME SCREEN ================= */
         #screen-home {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             width: 100%;
-            height: 100%;
-            padding: max(20px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom)) 24px;
+            flex: 1;
+            min-height: 0;
+            padding: calc(env(safe-area-inset-top, 0px) + 16px) 24px calc(env(safe-area-inset-bottom, 0px) + 16px) 24px;
             overflow-y: auto;
             gap: 12px;
         }
@@ -60,7 +68,7 @@
             margin-bottom: 10px;
         }
         .brand-title {
-            font-size: 32px;
+            font-size: clamp(26px, 8.5vw, 32px);
             font-weight: 800;
             letter-spacing: -0.5px;
             color: #ffffff;
@@ -79,20 +87,9 @@
             margin: 0 1px;
             box-shadow: 0 2px 5px rgba(0,0,0,0.45);
         }
-        .brand-badge {
-            display: inline-block;
-            margin-top: 6px;
-            padding: 3px 20px;
-            background: #000000;
-            color: #ffe600;
-            font-size: 13px;
-            font-weight: 800;
-            letter-spacing: 2px;
-            border-radius: 3px;
-        }
         .metallic-btn {
             width: 100%;
-            max-width: 290px;
+            max-width: min(290px, 100%);
             padding: 13px 18px;
             border-radius: 10px;
             border: 2px solid #2b4400;
@@ -121,7 +118,7 @@
 
         /* ================= TOP BAR (NO BLUR / SAFE AREA) ================= */
         header.match-header {
-            padding: max(10px, env(safe-area-inset-top)) 10px 6px 10px;
+            padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 6px 10px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -140,7 +137,7 @@
             font-weight: 800;
             cursor: pointer;
             box-shadow: 0 2px 4px rgba(0,0,0,0.35);
-            min-width: 68px;
+            min-width: 60px;
         }
         .top-btn:active { transform: scale(0.96); }
         .top-btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -185,6 +182,8 @@
             gap: 5px;
             padding: 6px 8px 4px 8px;
             flex-shrink: 0;
+            width: 100%;
+            min-width: 0;
         }
         .score-card {
             background: rgba(0, 0, 0, 0.25);
@@ -195,6 +194,8 @@
             display: flex;
             flex-direction: column;
             gap: 2px;
+            min-width: 0;
+            overflow: hidden;
         }
         .score-card.active {
             border-color: #ff8c00;
@@ -206,10 +207,13 @@
             justify-content: space-between;
             align-items: center;
             gap: 4px;
+            min-width: 0;
         }
         .player-name {
             font-size: 12px;
             font-weight: 800;
+            flex: 1;
+            min-width: 0;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -226,7 +230,7 @@
             flex-shrink: 0;
         }
         .player-score {
-            font-size: 26px;
+            font-size: clamp(20px, 7vw, 26px);
             font-weight: 900;
             text-align: center;
             line-height: 1.05;
@@ -240,11 +244,26 @@
         }
         .ball-grid {
             display: grid;
-            grid-template-columns: repeat(10, 1fr);
+            grid-template-columns: repeat(10, minmax(0, 1fr));
             gap: 2px;
-            margin-top: 2px;
+            margin-top: auto;
+            padding-top: 2px;
             justify-items: center;
+            width: 100%;
+            min-width: 0;
         }
+        /* Mini balls shrink with the card instead of forcing a minimum card
+           width (10 x 11px + gaps was what pushed 3+ player cards off-screen). */
+        .score-card .mini-ball,
+        .score-card .mini-slot {
+            width: 100%;
+            height: auto;
+            max-width: 11px;
+            aspect-ratio: 1;
+        }
+        .scoreboard[data-players="3"] .player-name { font-size: 11px; }
+        .scoreboard[data-players="3"] .player-score { font-size: 22px; }
+        .scoreboard[data-players="4"] .player-score { font-size: 21px; }
         .mini-ball {
             width: 11px;
             height: 11px;
@@ -262,7 +281,7 @@
         /* ================= STATS STRIP & STATUS BANNER ================= */
         .info-strip {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 4px;
             margin: 2px 8px 4px 8px;
             background: rgba(0,0,0,0.34);
@@ -295,6 +314,12 @@
             align-items: center;
             gap: 6px;
             flex-shrink: 0;
+        }
+        #status-text {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
         .snookers-banner {
             background: #7f1d1d;
@@ -370,7 +395,7 @@
         }
         .action-row {
             display: grid;
-            grid-template-columns: 1fr 1fr 1.1fr 0.95fr 1.55fr;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 0.95fr) minmax(0, 1.55fr);
             gap: 4px;
             align-items: stretch;
         }
@@ -378,10 +403,12 @@
             border-radius: 7px;
             border: 1.5px solid rgba(255,255,255,0.5);
             color: #ffffff;
-            font-size: 11px;
+            font-size: clamp(10px, 3vw, 11px);
             font-weight: 800;
             cursor: pointer;
-            padding: 7px 2px;
+            padding: 7px 1px;
+            min-width: 0;
+            white-space: nowrap;
             box-shadow: 0 2px 3px rgba(0,0,0,0.35);
         }
         .act-btn:active { transform: scale(0.95); }
@@ -423,11 +450,14 @@
 
         .ball-grid-pad {
             display: grid;
-            grid-template-columns: 1.25fr 1fr 1fr 1fr;
+            grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
             gap: 6px;
         }
         .pad-btn {
-            height: 54px;
+            /* Scales with visible height so the keypad + bottom nav always fit,
+               from small Android/SE screens up to Pro Max. */
+            height: clamp(42px, 6.4dvh, 54px);
+            min-width: 0;
             border-radius: 10px;
             border: 2px solid #ffffff;
             cursor: pointer;
@@ -452,6 +482,7 @@
             flex-direction: column;
             gap: 2px;
         }
+        .pad-btn-black { height: clamp(34px, 4.8dvh, 42px); }
         .btn-foul {
             background: linear-gradient(180deg, #f9fafb 0%, #d1d5db 100%);
             color: #111827;
@@ -503,7 +534,7 @@
         }
         .stat-grid {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 6px;
         }
         .stat-box {
@@ -565,9 +596,9 @@
             background: #050505;
             border-top: 1px solid rgba(255,255,255,0.14);
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             padding-top: 5px;
-            padding-bottom: max(7px, env(safe-area-inset-bottom));
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 6px);
             flex-shrink: 0;
         }
         .nav-btn {
@@ -583,6 +614,8 @@
             font-weight: 800;
             cursor: pointer;
             padding: 4px 0;
+            min-width: 0;
+            line-height: 1.15;
         }
         .nav-btn.active {
             color: #3da0ff;
@@ -597,13 +630,13 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 14px;
+            padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px calc(env(safe-area-inset-bottom, 0px) + 10px) 14px;
             z-index: 100;
         }
         .modal-box {
             width: 100%;
             max-width: 390px;
-            max-height: 88vh;
+            max-height: 88dvh;
             overflow-y: auto;
             background: #1f3506;
             border: 2px solid #74b122;
@@ -648,6 +681,41 @@
             color: #ffffff;
             font-size: 13px;
             font-weight: 700;
+        }
+        .setup-player-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 92px;
+            gap: 6px;
+            align-items: end;
+        }
+        .setup-headstart-input {
+            text-align: center;
+        }
+        .setup-hint {
+            font-size: 10.5px;
+            color: #d9f99d;
+            line-height: 1.35;
+        }
+        .setup-check {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 800;
+            line-height: 1.35;
+            cursor: pointer;
+        }
+        .setup-check input {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        .setup-check .setup-check-sub {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.72);
         }
         .seg-row {
             display: grid;
@@ -759,6 +827,43 @@
             pointer-events: none;
             white-space: nowrap;
         }
+        /* ================= SMALL / SHORT PHONES ================= */
+        @media (max-width: 360px) {
+            .top-btn { min-width: 54px; padding: 7px 8px; font-size: 12px; }
+            .header-frame-label { font-size: 12px; }
+            .scoreboard { gap: 4px; padding: 5px 6px 3px 6px; }
+            .keypad { padding: 5px 6px 6px 6px; gap: 5px; }
+            .ball-grid-pad { gap: 5px; }
+            .info-strip { margin: 2px 6px 4px 6px; }
+            .inline-log-wrap { margin: 4px 6px; }
+        }
+        @media (max-height: 720px) {
+            header.match-header { padding-top: calc(env(safe-area-inset-top, 0px) + 6px); }
+            .top-btn { padding: 5px 10px; }
+            .score-card { padding: 4px 5px; }
+            .player-score { font-size: 20px; }
+            .score-card .mini-ball, .score-card .mini-slot { max-width: 9px; }
+            .info-val { font-size: 12px; }
+            .status-banner { padding: 3px 10px; font-size: 11px; }
+            .inline-log-wrap { margin: 4px 8px; }
+            .inline-log-header { padding: 3px 8px; }
+            .keypad { gap: 5px; padding: 5px 8px 6px 8px; }
+            .act-btn { padding: 5px 1px; }
+            nav.bottom-nav { padding-top: 3px; }
+            .nav-btn { padding: 2px 0; font-size: 9.5px; }
+            .nav-btn span:first-child { font-size: 13px !important; }
+        }
+        /* Landscape / very short screens: scroll the match tab rather than
+           clipping anything, and put 4 players in one row to save height. */
+        @media (max-height: 560px) {
+            #tab-match { overflow-y: auto; }
+            .inline-log-wrap { flex: none; height: 110px; }
+            .scoreboard[data-players="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+            .scoreboard[data-players="4"] .player-name { font-size: 10.5px; }
+            .player-score { font-size: 18px; }
+            .pad-btn { height: 40px; }
+            .pad-btn-black { height: 32px; }
+        }
     </style>
 </head>
 <body>
@@ -770,9 +875,8 @@
         <section id="screen-home">
             <div class="brand-wrap">
                 <div class="brand-title">
-                    mySnookerStats.c<span class="brand-red-ball"></span>m
+                    MySnookerJ<span class="brand-red-ball"></span>urney
                 </div>
-                <div class="brand-badge">PROFESSIONAL</div>
             </div>
             <button id="home-new-match" class="metallic-btn">start new match</button>
             <button id="home-continue" class="metallic-btn">continue last match</button>
@@ -781,7 +885,7 @@
             <button id="home-settings" class="metallic-btn">settings</button>
             <button id="home-instructions" class="metallic-btn">instructions</button>
             <div class="home-footer-note">
-                Offline-ready • Local storage autosave • v4.1
+                Offline-ready • Local storage autosave • v4.4
             </div>
         </section>
 
@@ -821,6 +925,7 @@
 
                 <div id="status-banner" class="status-banner">
                     <span id="status-text">Ready to break.</span>
+                    <span id="shot-clock" class="hidden" style="font-size:11px;font-weight:900;background:rgba(0,0,0,0.28);padding:2px 7px;border-radius:10px;font-variant-numeric:tabular-nums;flex-shrink:0;"></span>
                     <span id="status-badge" style="font-size:10px;background:rgba(0,0,0,0.28);padding:2px 6px;border-radius:10px;"></span>
                 </div>
                 <div id="snookers-banner" class="snookers-banner hidden"></div>
@@ -857,8 +962,8 @@
                         <button class="pad-btn ball-blue" data-ball="BL"><span class="ball-val">5</span></button>
                         <button class="pad-btn ball-pink" data-ball="P"><span class="ball-val">6</span></button>
                     </div>
-                    <div style="display:grid;grid-template-columns:1fr;margin-top:-1px;">
-                        <button class="pad-btn ball-black" data-ball="BK" style="height:40px;"><span class="ball-val">7</span></button>
+                    <div style="display:grid;grid-template-columns:minmax(0,1fr);margin-top:-1px;">
+                        <button class="pad-btn pad-btn-black ball-black" data-ball="BK"><span class="ball-val">7</span></button>
                     </div>
                 </div>
             </section>
@@ -917,7 +1022,20 @@
                         <div style="font-size:10px;color:#d9f99d;margin-top:4px;">Team A: P1 &amp; P3 vs Team B: P2 &amp; P4</div>
                     </div>
                 </div>
+                <div class="setup-hint"><strong>Head start:</strong> points a player starts <em>every frame</em> with. Leave at 0 for none; use a negative number to give points away.</div>
                 <div id="setup-names" style="display:flex;flex-direction:column;gap:6px;"></div>
+                <label class="setup-check">
+                    <input type="checkbox" id="setup-escape-foul-snookerer" checked>
+                    <span>Failed-escape foul points go only to the player who laid the snooker
+                        <span class="setup-check-sub">Unchecked: everyone else gets the points instead. Normal fouls always give points to everyone else in 3/4-player games; in 2v2 teams the opposing team gets them.</span>
+                    </span>
+                </label>
+                <label class="setup-check">
+                    <input type="checkbox" id="setup-timing">
+                    <span>Calculate average shot time &amp; time on table
+                        <span class="setup-check-sub">Shows a live shot clock during the match; results appear in Stats and Review Players.</span>
+                    </span>
+                </label>
                 <button id="btn-start-match" class="btn-primary">Start Frame 1</button>
             </div>
         </div>
@@ -959,6 +1077,7 @@
                     <span>Record Foul</span>
                     <button class="modal-close" data-close="modal-foul">&times;</button>
                 </div>
+                <div id="foul-context" class="hidden" style="font-size:12px;font-weight:800;color:#fca5a5;background:rgba(220,38,38,0.16);border:1px solid rgba(252,165,165,0.5);border-radius:8px;padding:7px 9px;"></div>
                 <div>
                     <label class="form-label">Penalty Points</label>
                     <div class="seg-row" style="grid-template-columns:repeat(4,1fr);">
@@ -999,7 +1118,7 @@
                 <p style="font-size:12px;margin:0;color:rgba(255,255,255,0.85);">Did the player legally hit the ball on?</p>
                 <div class="seg-row" style="grid-template-columns:repeat(2,1fr);">
                     <button id="escape-success" class="btn-primary">Success</button>
-                    <button id="escape-fail" class="btn-danger">Fail (Foul)</button>
+                    <button id="escape-fail" class="btn-danger">Fail &rarr; Record Foul</button>
                 </div>
             </div>
         </div>
@@ -1077,6 +1196,10 @@
                     <li><strong>Automatic Safety %:</strong> Tapping <strong>Safe</strong> passes the turn. If the opponent fails to pot, your safety is automatically counted as a <strong>Success</strong>.</li>
                     <li><strong>Long Pots:</strong> Toggle <strong>LONG</strong> before tapping a ball or Miss.</li>
                     <li><strong>Teams (2v2):</strong> Select 4 players &rarr; <strong>2v2 Teams</strong> &rarr; choose <em>Alternate Shots</em> or <em>Keep Break</em>.</li>
+                    <li><strong>Head Starts:</strong> When starting a match, give any player head-start points — they begin every frame with that score.</li>
+                    <li><strong>Snooker Escapes:</strong> Tap <strong>Escape</strong> after a snooker. A failed escape takes you straight to the <strong>Record Foul</strong> popup.</li>
+                    <li><strong>Foul Points:</strong> Normal fouls give points to everyone else in 3/4-player games (opposing team in 2v2). For failed escapes, choose at match setup whether points go only to the player who laid the snooker, or to everyone else.</li>
+                    <li><strong>Shot Timing:</strong> Tick the timing option at match setup to track average shot time and time on table per player (Stats tab and Review Players). The clock pauses while popups are open and while you're on the home screen.</li>
                     <li><strong>Undo:</strong> Tap <strong>Back</strong> to revert the last action cleanly.</li>
                 </ul>
             </div>
@@ -1090,6 +1213,7 @@
             /* ================= SAFE CONSTANTS & STORAGE HELPERS ================= */
             const KEY_ACTIVE = 'snooker_v4_active_match';
             const KEY_HISTORY = 'snooker_v4_match_history';
+            const KEY_SETUP_PREFS = 'mysnookerjourney_setup_prefs';
 
             const BALL_INFO = {
                 R:  { name: 'Red',    pts: 1, color: '#ef1919' },
@@ -1158,6 +1282,13 @@
             let breaksFilter = 'ALL';
             let trendMetric = 'pot';
             let toastTimer = null;
+            // Foul currently being recorded: 'normal' or 'escape', and for an
+            // escape foul, who laid the snooker (if known).
+            let pendingFoulSource = 'normal';
+            let pendingSnookererIdx = null;
+            // Shot clock (only runs when the match has timing enabled).
+            let shotStartedAt = null;
+            let shotPausedElapsedMs = 0;
 
             function createEmptyStats() {
                 return {
@@ -1173,7 +1304,10 @@
                     posAttempts: 0,
                     totalPoints: 0,
                     highestBreak: 0,
-                    breaks: []
+                    breaks: [],
+                    shotsTaken: 0,
+                    shotTimeMs: 0,
+                    tableTimeMs: 0
                 };
             }
 
@@ -1184,6 +1318,85 @@
 
             function saveHistory() {
                 safeSetItem(KEY_HISTORY, matchHistory);
+            }
+
+            /* ================= SHOT TIMING ================= */
+            function timingOn() {
+                return !!(activeMatch && activeMatch.timingEnabled);
+            }
+            function formatDuration(ms) {
+                const totalSeconds = Math.max(0, Math.round((ms || 0) / 1000));
+                const h = Math.floor(totalSeconds / 3600);
+                const min = Math.floor((totalSeconds % 3600) / 60);
+                const sec = totalSeconds % 60;
+                if (h > 0) return `${h}:${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+                return `${min}:${String(sec).padStart(2, '0')}`;
+            }
+            function formatAvgShotTime(totalMs, shots) {
+                if (!shots) return '—';
+                const avgSec = (totalMs || 0) / shots / 1000;
+                return avgSec < 60 ? `${avgSec.toFixed(1)}s` : formatDuration((totalMs || 0) / shots);
+            }
+            function currentShotElapsedMs() {
+                if (!timingOn()) return 0;
+                return shotStartedAt ? Math.max(0, Date.now() - shotStartedAt) : shotPausedElapsedMs;
+            }
+            function updateShotClock() {
+                const el = document.getElementById('shot-clock');
+                if (!el) return;
+                if (!timingOn()) {
+                    el.textContent = '';
+                    el.classList.add('hidden');
+                    return;
+                }
+                el.classList.remove('hidden');
+                el.textContent = '⏱ ' + formatDuration(currentShotElapsedMs());
+            }
+            function startShotClock() {
+                shotPausedElapsedMs = 0;
+                shotStartedAt = timingOn() ? Date.now() : null;
+                updateShotClock();
+            }
+            function pauseShotClock() {
+                if (shotStartedAt) {
+                    shotPausedElapsedMs = Math.max(0, Date.now() - shotStartedAt);
+                    shotStartedAt = null;
+                }
+                updateShotClock();
+            }
+            function resumeShotClock() {
+                if (timingOn() && !shotStartedAt) {
+                    shotStartedAt = Date.now() - shotPausedElapsedMs;
+                }
+                updateShotClock();
+            }
+            function discardShotClock() {
+                shotStartedAt = null;
+                shotPausedElapsedMs = 0;
+                updateShotClock();
+            }
+            // A shot was taken: count it towards average shot time and table time.
+            // Call AFTER pushUndo() so Back reverts the timing too.
+            function endShotClock(playerIdx) {
+                if (timingOn() && activeMatch.players[playerIdx]) {
+                    const p = activeMatch.players[playerIdx];
+                    if (!p.stats) p.stats = createEmptyStats();
+                    const elapsed = currentShotElapsedMs();
+                    p.stats.shotTimeMs = (p.stats.shotTimeMs || 0) + elapsed;
+                    p.stats.tableTimeMs = (p.stats.tableTimeMs || 0) + elapsed;
+                    p.stats.shotsTaken = (p.stats.shotsTaken || 0) + 1;
+                }
+                discardShotClock();
+            }
+            // Time at the table without a completed shot (frame/match ended,
+            // manual player switch): counts towards table time only.
+            function closeTableTime(playerIdx) {
+                if (timingOn() && activeMatch.players[playerIdx]) {
+                    const p = activeMatch.players[playerIdx];
+                    if (!p.stats) p.stats = createEmptyStats();
+                    p.stats.tableTimeMs = (p.stats.tableTimeMs || 0) + currentShotElapsedMs();
+                }
+                discardShotClock();
             }
 
             function showToast(msg, bg) {
@@ -1300,6 +1513,7 @@
                 m.onColor = false;
                 m.freeBallActive = false;
                 m.currentBreakOwnerIdx = nextIdx;
+                startShotClock();
             }
 
             function potBall(code) {
@@ -1332,6 +1546,7 @@
                 }
 
                 pushUndo();
+                endShotClock(m.activePlayerIdx);
                 resolvePendingSafety(true);
 
                 const p = m.players[m.activePlayerIdx];
@@ -1384,6 +1599,7 @@
                     m.activePlayerIdx = getPartnerIdx(m.activePlayerIdx);
                 }
 
+                startShotClock();
                 saveActive();
                 renderAll();
             }
@@ -1392,6 +1608,7 @@
                 const m = activeMatch;
                 if (!m) return;
                 pushUndo();
+                endShotClock(m.activePlayerIdx);
                 resolvePendingSafety(false);
 
                 const p = m.players[m.activePlayerIdx];
@@ -1413,6 +1630,7 @@
                 const m = activeMatch;
                 if (!m) return;
                 pushUndo();
+                endShotClock(m.activePlayerIdx);
                 resolvePendingSafety(false);
 
                 const pIdx = m.activePlayerIdx;
@@ -1428,42 +1646,114 @@
                 renderAll();
             }
 
+            function openFoulModal(contextText, source, snookererIdx) {
+                const m = activeMatch;
+                pendingFoulSource = source || 'normal';
+                pendingSnookererIdx = (snookererIdx === undefined ? null : snookererIdx);
+                // For a normal foul the shot was taken before this popup opened,
+                // so pause the clock: popup deliberation time is not shot time.
+                // (An escape foul's shot already ended in recordEscape.)
+                if (pendingFoulSource === 'normal') pauseShotClock();
+                // Pre-select the minimum penalty: 4, or the value of the colour
+                // on during the colours sequence if that is higher.
+                let suggested = 4;
+                if (m && m.redsRemaining === 0 && m.colorsStageIdx < COLOR_SEQ.length) {
+                    suggested = Math.max(4, BALL_INFO[COLOR_SEQ[m.colorsStageIdx]].pts);
+                }
+                foulPts = suggested;
+                foulRedsLost = 0;
+                foulNext = 'next';
+                document.getElementById('foul-reds-val').textContent = '0';
+                document.getElementById('foul-free-ball').checked = false;
+                document.querySelectorAll('.foul-pts-btn').forEach(b => b.classList.toggle('active', b.dataset.pts === String(suggested)));
+                document.querySelectorAll('.foul-next-btn').forEach(b => b.classList.toggle('active', b.dataset.next === 'next'));
+                const ctx = document.getElementById('foul-context');
+                ctx.textContent = contextText || '';
+                ctx.classList.toggle('hidden', !contextText);
+                openModal('modal-foul');
+            }
+
             function recordEscape(success) {
                 const m = activeMatch;
                 if (!m) return;
                 pushUndo();
+                endShotClock(m.activePlayerIdx);
+                // Who laid the snooker? The player whose safety is pending, or
+                // failing that, the previous player in the rotation. Capture
+                // before resolvePendingSafety() clears it.
+                const snookererIdx = (m.pendingSafetyPlayerIdx !== null && m.pendingSafetyPlayerIdx !== undefined && m.pendingSafetyPlayerIdx !== m.activePlayerIdx)
+                    ? m.pendingSafetyPlayerIdx
+                    : (m.activePlayerIdx + m.players.length - 1) % m.players.length;
                 resolvePendingSafety(false);
 
                 const p = m.players[m.activePlayerIdx];
                 if (success) {
                     p.stats.escapesSuccess += 1;
                     addLog(`${p.name} escaped snooker (Success)`);
+                    finalizeBreak();
+                    switchTurnTo(getNextPlayerIdx(m));
+                    closeModal('modal-escape');
+                    saveActive();
+                    renderAll();
                 } else {
                     p.stats.escapesFail += 1;
                     addLog(`${p.name} failed snooker escape`);
+                    finalizeBreak();
+                    closeModal('modal-escape');
+                    saveActive();
+                    renderAll();
+                    // A failed escape is a foul, so go straight to Record Foul.
+                    // The turn is deliberately NOT switched yet: confirmFoul()
+                    // treats the active player as the fouler, awards the penalty
+                    // according to the match's escape-foul setting, and then
+                    // applies the chosen next action (next player, or play
+                    // again / miss rule).
+                    let awardHint;
+                    if (m.isTeamMode) awardHint = 'points go to the opposing team';
+                    else if (m.escapeFoulSnookererOnly !== false) awardHint = `points go to ${m.players[snookererIdx].name}, who laid the snooker`;
+                    else awardHint = 'points go to everyone else';
+                    openFoulModal(`Failed escape by ${p.name} — record the foul penalty (${awardHint}).`, 'escape', snookererIdx);
                 }
-                finalizeBreak();
-                switchTurnTo(getNextPlayerIdx(m));
-                closeModal('modal-escape');
-                saveActive();
-                renderAll();
             }
 
             function confirmFoul() {
                 const m = activeMatch;
                 if (!m) return;
                 pushUndo();
+                // A normal foul counts as the fouler's shot (clock was paused
+                // when the popup opened). An escape foul's shot already ended
+                // when the failed escape was recorded.
+                if (pendingFoulSource === 'normal') endShotClock(m.activePlayerIdx);
                 resolvePendingSafety(false);
 
                 const p = m.players[m.activePlayerIdx];
                 const nextIdx = getNextPlayerIdx(m);
                 const freeBall = document.getElementById('foul-free-ball').checked;
 
+                // Who receives the penalty points?
+                // - Teams: the opposing team.
+                // - Failed escape, snookerer-only setting: only the player who
+                //   laid the snooker.
+                // - Otherwise (normal fouls, and escape fouls on the
+                //   "everyone" setting): everyone else — in 3/4-player games
+                //   every other player gets the points; with 2 players that is
+                //   simply the opponent.
+                let awardText;
                 if (m.isTeamMode) {
                     const oppTeamIdx = getTeamIdxForPlayer(m.activePlayerIdx) === 0 ? 1 : 0;
                     m.teams[oppTeamIdx].score += foulPts;
+                    awardText = `+${foulPts} to ${m.teams[oppTeamIdx].name}`;
+                } else if (pendingFoulSource === 'escape' && m.escapeFoulSnookererOnly !== false
+                        && pendingSnookererIdx !== null && pendingSnookererIdx !== m.activePlayerIdx
+                        && m.players[pendingSnookererIdx]) {
+                    m.players[pendingSnookererIdx].score += foulPts;
+                    awardText = `+${foulPts} to ${m.players[pendingSnookererIdx].name} (snookerer)`;
                 } else {
-                    m.players[nextIdx].score += foulPts;
+                    const others = m.players.filter((_, idx) => idx !== m.activePlayerIdx);
+                    others.forEach(other => { other.score += foulPts; });
+                    awardText = others.length === 1
+                        ? `+${foulPts} to ${others[0].name}`
+                        : `+${foulPts} to everyone else`;
                 }
 
                 if (foulRedsLost > 0) {
@@ -1474,19 +1764,37 @@
                 if (foulNext === 'again_current') actionText = 'play again (current)';
                 else if (foulNext === 'again_original') actionText = 'play again (original)';
 
-                addLog(`FOUL by ${p.name} (+${foulPts}${foulRedsLost ? `, -${foulRedsLost}R` : ''}${freeBall ? ', Free Ball' : ''}, ${actionText})`);
+                addLog(`FOUL by ${p.name} (${awardText}${foulRedsLost ? `, -${foulRedsLost}R` : ''}${freeBall ? ', Free Ball' : ''}, ${actionText})`);
                 finalizeBreak();
 
                 if (foulNext === 'next') {
                     switchTurnTo(nextIdx);
                 } else {
                     m.onColor = false;
+                    // Play again from the same snooker: remember who laid it so
+                    // a repeat failed escape still awards them (snookerer mode).
+                    if (pendingFoulSource === 'escape' && pendingSnookererIdx !== null) {
+                        m.pendingSafetyPlayerIdx = pendingSnookererIdx;
+                    }
+                    startShotClock();
                 }
                 m.freeBallActive = freeBall;
+                pendingFoulSource = 'normal';
+                pendingSnookererIdx = null;
 
                 closeModal('modal-foul');
                 saveActive();
                 renderAll();
+            }
+
+            function logHeadstarts() {
+                const m = activeMatch;
+                if (!m) return;
+                const list = m.isTeamMode ? m.teams : m.players;
+                const parts = list
+                    .filter(x => (x.headstart || 0) !== 0)
+                    .map(x => `${x.name} ${x.headstart > 0 ? '+' : ''}${x.headstart}`);
+                if (parts.length) addLog(`Head start: ${parts.join(', ')}`);
             }
 
             function startNewFrame() {
@@ -1501,15 +1809,21 @@
                 m.currentBreakBalls = [];
                 m.pendingSafetyPlayerIdx = null;
                 m.frameLog = [];
-                m.players.forEach(p => { p.score = 0; p.pottedBalls = []; });
+                // Every frame starts from each player's head start (0 if none,
+                // including matches saved before head starts existed).
+                m.players.forEach(p => { p.score = p.headstart || 0; p.pottedBalls = []; });
                 if (m.isTeamMode) {
-                    m.teams.forEach(t => { t.score = 0; t.pottedBalls = []; });
+                    m.teams.forEach(t => { t.score = t.headstart || 0; t.pottedBalls = []; });
                 }
                 m.undoStack = [];
+                logHeadstarts();
+                discardShotClock();
+                startShotClock();
             }
 
             /* ================= RENDERING ================= */
             function showHomeScreen() {
+                pauseShotClock();
                 document.getElementById('screen-home').classList.remove('hidden');
                 document.getElementById('screen-app').classList.add('hidden');
                 document.getElementById('home-continue').disabled = !activeMatch;
@@ -1518,6 +1832,7 @@
             function showAppScreen() {
                 document.getElementById('screen-home').classList.add('hidden');
                 document.getElementById('screen-app').classList.remove('hidden');
+                resumeShotClock();
                 renderAll();
             }
 
@@ -1544,14 +1859,24 @@
 
                 const sb = document.getElementById('scoreboard');
                 const items = m.isTeamMode ? m.teams : m.players;
-                sb.style.gridTemplateColumns = `repeat(${items.length <= 2 ? 2 : items.length}, 1fr)`;
+                sb.dataset.players = String(items.length);
+                // minmax(0, 1fr) lets columns shrink below their content size;
+                // plain 1fr kept a minimum width and pushed 3+ player cards
+                // off the side of the screen. 4 individual players get a 2x2
+                // grid so names/scores stay readable (landscape overrides to 4
+                // across via CSS). Teams mode has 2 items, so it stays 2 across.
+                const scoreCols = items.length === 4 ? 2 : Math.max(2, items.length);
+                sb.style.gridTemplateColumns = `repeat(${scoreCols}, minmax(0, 1fr))`;
 
                 sb.innerHTML = items.map((item, idx) => {
                     const isActive = m.isTeamMode
                         ? getTeamIdxForPlayer(m.activePlayerIdx) === idx
                         : m.activePlayerIdx === idx;
-                    const sub = m.isTeamMode && isActive
-                        ? `<div class="sub-player-tag">Cue: ${escHtml(m.players[m.activePlayerIdx].name)}</div>`
+                    const subParts = [];
+                    if (m.isTeamMode && isActive) subParts.push(`Cue: ${escHtml(m.players[m.activePlayerIdx].name)}`);
+                    if ((item.headstart || 0) !== 0) subParts.push(`${item.headstart > 0 ? '+' : ''}${item.headstart} head start`);
+                    const sub = subParts.length
+                        ? `<div class="sub-player-tag">${subParts.join(' • ')}</div>`
                         : '';
                     return `
                         <div class="score-card ${isActive ? 'active' : ''}" data-switch-idx="${idx}">
@@ -1570,6 +1895,7 @@
                         const idx = parseInt(card.dataset.switchIdx, 10);
                         if (Number.isNaN(idx)) return;
                         pushUndo();
+                        closeTableTime(m.activePlayerIdx);
                         finalizeBreak();
                         if (m.isTeamMode) {
                             const targetPlayer = idx === 0 ? 0 : 1;
@@ -1650,11 +1976,25 @@
                 const m = activeMatch;
                 if (!m) return;
                 const el = document.getElementById('tab-stats');
-                el.innerHTML = m.players.map(p => {
+                el.innerHTML = m.players.map((p, pIdx) => {
                     const s = p.stats;
                     const avgB = s.breaks.length
                         ? (s.breaks.reduce((a, b) => a + b.points, 0) / s.breaks.length).toFixed(1)
                         : '0.0';
+                    // Include the shot currently in progress for the active player.
+                    const liveMs = (m.timingEnabled && pIdx === m.activePlayerIdx) ? currentShotElapsedMs() : 0;
+                    const shotsTimed = (s.shotsTaken || 0) + (liveMs > 0 ? 1 : 0);
+                    const timingBoxes = m.timingEnabled ? `
+                                <div class="stat-box">
+                                    <div class="stat-label">Avg Shot Time</div>
+                                    <div class="stat-val">${formatAvgShotTime((s.shotTimeMs || 0) + liveMs, shotsTimed)}</div>
+                                    <div class="stat-sub">${shotsTimed} shots timed</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">Time on Table</div>
+                                    <div class="stat-val">${formatDuration((s.tableTimeMs || 0) + liveMs)}</div>
+                                    <div class="stat-sub">this match</div>
+                                </div>` : '';
                     return `
                         <div class="card">
                             <div class="card-title">
@@ -1691,7 +2031,7 @@
                                     <div class="stat-label">Average Break</div>
                                     <div class="stat-val">${avgB}</div>
                                     <div class="stat-sub">${s.breaks.length} breaks</div>
-                                </div>
+                                </div>${timingBoxes}
                             </div>
                         </div>`;
                 }).join('');
@@ -1783,7 +2123,7 @@
                 ordered.forEach((m, idx) => {
                     if (!m || !Array.isArray(m.players)) return;
                     const label = (activeMatch && m.id === activeMatch.id) ? 'Live' : `M${idx + 1}`;
-                    m.players.forEach(p => {
+                    m.players.forEach((p, pIdx) => {
                         if (!p || !p.name || !p.stats) return;
                         if (!agg[p.name]) agg[p.name] = { total: createEmptyStats(), matches: [] };
                         const a = agg[p.name].total, s = p.stats;
@@ -1793,8 +2133,20 @@
                         a.longMissed += s.longMissed || 0;
                         a.safetySuccess += s.safetySuccess || 0;
                         a.safetyFails += s.safetyFails || 0;
-                        a.highestBreak = Math.max(a.highestBreak, s.highestBreak || 0);
+                        a.shotsTaken += s.shotsTaken || 0;
+                        a.shotTimeMs += s.shotTimeMs || 0;
+                        a.tableTimeMs += s.tableTimeMs || 0;
                         a.breaks.push(...(s.breaks || []));
+                        // Highest break from every source: the stored stat, the
+                        // recorded breaks list, and a live break still in progress.
+                        let matchHighBreak = Math.max(
+                            s.highestBreak || 0,
+                            ...(s.breaks || []).map(b => b.points || 0)
+                        );
+                        if (activeMatch && m.id === activeMatch.id && pIdx === m.currentBreakOwnerIdx) {
+                            matchHighBreak = Math.max(matchHighBreak, m.currentBreak || 0);
+                        }
+                        a.highestBreak = Math.max(a.highestBreak, matchHighBreak);
 
                         const potDen = (s.potsMade || 0) + (s.potsMissed || 0);
                         const longDen = (s.longMade || 0) + (s.longMissed || 0);
@@ -1808,7 +2160,7 @@
                             long: longDen ? ((s.longMade || 0) / longDen) * 100 : 0,
                             safety: safeDen ? ((s.safetySuccess || 0) / safeDen) * 100 : 0,
                             avgBreak: avgB,
-                            highBreak: s.highestBreak || 0
+                            highBreak: matchHighBreak
                         });
                     });
                 });
@@ -1825,6 +2177,9 @@
                     const avgOverall = s.breaks.length
                         ? (s.breaks.reduce((x, y) => x + y.points, 0) / s.breaks.length).toFixed(1)
                         : '0.0';
+                    const timingText = s.shotsTaken
+                        ? ` • Avg shot ${formatAvgShotTime(s.shotTimeMs, s.shotsTaken)} • Table ${formatDuration(s.tableTimeMs)}`
+                        : '';
                     const series = matches.map(m => ({ label: m.label, val: m[trendMetric] }));
 
                     let badge = `<span class="trend-flat">— Baseline</span>`;
@@ -1847,16 +2202,17 @@
 
                     return `
                         <div class="card" style="padding:9px;">
-                            <div style="display:flex;justify-content:space-between;align-items:center;">
-                                <strong style="font-size:14px;">${escHtml(name)}</strong>
-                                <span style="font-size:10.5px;">${badge}</span>
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                                <strong style="font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(name)}</strong>
+                                <span style="flex-shrink:0;background:rgba(253,224,71,0.16);border:1px solid rgba(253,224,71,0.55);color:#fde047;font-size:11px;font-weight:900;padding:3px 9px;border-radius:11px;">Highest break: ${s.highestBreak}</span>
                             </div>
+                            <div style="font-size:10.5px;margin-top:3px;">${badge}</div>
                             <div style="font-size:10px;color:rgba(255,255,255,0.78);margin-top:2px;">
-                                Career: Pot ${pct(s.potsMade, s.potsMade + s.potsMissed)} • Long ${pct(s.longMade, s.longMade + s.longMissed)} • Safe ${pct(s.safetySuccess, s.safetySuccess + s.safetyFails)} • Avg ${avgOverall} • HB ${s.highestBreak}
+                                Career: Pot ${pct(s.potsMade, s.potsMade + s.potsMissed)} • Long ${pct(s.longMade, s.longMade + s.longMissed)} • Safe ${pct(s.safetySuccess, s.safetySuccess + s.safetyFails)} • Avg break ${avgOverall}${timingText}
                             </div>
                             ${buildPlayerTrendSVG(series, trendMetric)}
                             <table class="trend-table">
-                                <thead><tr><th>Match</th><th>Pot</th><th>Long</th><th>Safe</th><th>Avg B</th><th>HB</th></tr></thead>
+                                <thead><tr><th>Match</th><th>Pot</th><th>Long</th><th>Safe</th><th>Avg B</th><th>High Brk</th></tr></thead>
                                 <tbody>${rows}</tbody>
                             </table>
                         </div>`;
@@ -1867,9 +2223,24 @@
             function renderSetupNames() {
                 const wrap = document.getElementById('setup-names');
                 const defaults = ['Brian', 'Daniel', 'Alex', 'Chris'];
+                // Preserve anything already typed if the player count changes.
+                const prevNames = Array.from(document.querySelectorAll('.setup-name-input')).map(inp => inp.value);
+                const prevHeadstarts = Array.from(document.querySelectorAll('.setup-headstart-input')).map(inp => inp.value);
                 let html = '';
                 for (let i = 0; i < setupCount; i++) {
-                    html += `<div><label class="form-label">Player ${i + 1}</label><input type="text" class="form-input setup-name-input" value="${defaults[i]}" placeholder="Player ${i + 1}"></div>`;
+                    const nameVal = prevNames[i] !== undefined ? prevNames[i] : defaults[i];
+                    const hsVal = prevHeadstarts[i] !== undefined ? prevHeadstarts[i] : '0';
+                    html += `
+                        <div class="setup-player-row">
+                            <div>
+                                <label class="form-label">Player ${i + 1}</label>
+                                <input type="text" class="form-input setup-name-input" value="${escHtml(nameVal)}" placeholder="Player ${i + 1}">
+                            </div>
+                            <div>
+                                <label class="form-label">Head start</label>
+                                <input type="number" class="form-input setup-headstart-input" value="${escHtml(hsVal)}" min="-147" max="147" step="1" inputmode="numeric" aria-label="Head start points for Player ${i + 1}">
+                            </div>
+                        </div>`;
                 }
                 wrap.innerHTML = html;
                 document.getElementById('setup-4p-options').classList.toggle('hidden', setupCount !== 4);
@@ -1882,9 +2253,22 @@
                 matchHistory = safeGetItem(KEY_HISTORY, []);
                 if (!Array.isArray(matchHistory)) matchHistory = [];
 
+                // Restore last-used setup options.
+                const setupPrefs = safeGetItem(KEY_SETUP_PREFS, {});
+                document.getElementById('setup-escape-foul-snookerer').checked = setupPrefs.escapeFoulSnookererOnly !== false;
+                document.getElementById('setup-timing').checked = !!setupPrefs.timingEnabled;
+                setInterval(updateShotClock, 500);
+
                 // Close modal buttons
                 document.querySelectorAll('[data-close]').forEach(btn => {
-                    btn.addEventListener('click', () => closeModal(btn.dataset.close));
+                    btn.addEventListener('click', () => {
+                        closeModal(btn.dataset.close);
+                        // Closing a popup mid-match resumes the shot clock
+                        // (it pauses while Escape/Foul/Menu popups are open).
+                        if (!document.getElementById('screen-app').classList.contains('hidden')) {
+                            resumeShotClock();
+                        }
+                    });
                 });
 
                 // Home screen buttons
@@ -1939,14 +2323,23 @@
 
                 document.getElementById('btn-start-match').addEventListener('click', () => {
                     const nameInputs = Array.from(document.querySelectorAll('.setup-name-input'));
-                    const players = nameInputs.map((inp, idx) => ({
-                        name: (inp.value || '').trim() || `Player ${idx + 1}`,
-                        score: 0,
-                        framesWon: 0,
-                        pottedBalls: [],
-                        stats: createEmptyStats()
-                    }));
+                    const headstartInputs = Array.from(document.querySelectorAll('.setup-headstart-input'));
+                    const players = nameInputs.map((inp, idx) => {
+                        const rawHs = headstartInputs[idx] ? parseInt(headstartInputs[idx].value, 10) : 0;
+                        const headstart = Number.isNaN(rawHs) ? 0 : Math.max(-147, Math.min(147, rawHs));
+                        return {
+                            name: (inp.value || '').trim() || `Player ${idx + 1}`,
+                            headstart,
+                            score: headstart,
+                            framesWon: 0,
+                            pottedBalls: [],
+                            stats: createEmptyStats()
+                        };
+                    });
                     const isTeamMode = (setupCount === 4 && setupMode === 'teams');
+                    const escapeFoulSnookererOnly = document.getElementById('setup-escape-foul-snookerer').checked;
+                    const timingEnabled = document.getElementById('setup-timing').checked;
+                    safeSetItem(KEY_SETUP_PREFS, { escapeFoulSnookererOnly, timingEnabled });
                     activeMatch = {
                         id: 'match_' + Date.now(),
                         startedAt: new Date().toLocaleDateString(),
@@ -1954,10 +2347,12 @@
                         isTeamMode,
                         teamRule: setupTeamRule,
                         teams: isTeamMode ? [
-                            { name: `${players[0].name} & ${players[2].name}`, score: 0, framesWon: 0, pottedBalls: [] },
-                            { name: `${players[1].name} & ${players[3].name}`, score: 0, framesWon: 0, pottedBalls: [] }
+                            { name: `${players[0].name} & ${players[2].name}`, headstart: players[0].headstart + players[2].headstart, score: players[0].headstart + players[2].headstart, framesWon: 0, pottedBalls: [] },
+                            { name: `${players[1].name} & ${players[3].name}`, headstart: players[1].headstart + players[3].headstart, score: players[1].headstart + players[3].headstart, framesWon: 0, pottedBalls: [] }
                         ] : [],
                         players,
+                        escapeFoulSnookererOnly,
+                        timingEnabled,
                         activePlayerIdx: 0,
                         redsRemaining: 15,
                         colorsStageIdx: 0,
@@ -1971,6 +2366,8 @@
                         completedFrames: [],
                         undoStack: []
                     };
+                    logHeadstarts();
+                    discardShotClock();
                     saveActive();
                     closeModal('modal-new-match');
                     showAppScreen();
@@ -1978,12 +2375,15 @@
 
                 // Header controls
                 document.getElementById('btn-back-home').addEventListener('click', showHomeScreen);
-                document.getElementById('btn-menu').addEventListener('click', () => openModal('modal-match-menu'));
+                document.getElementById('btn-menu').addEventListener('click', () => { pauseShotClock(); openModal('modal-match-menu'); });
                 document.getElementById('btn-undo').addEventListener('click', () => {
                     if (!activeMatch || !activeMatch.undoStack || activeMatch.undoStack.length === 0) return;
                     const prev = activeMatch.undoStack.pop();
                     prev.undoStack = activeMatch.undoStack;
                     activeMatch = prev;
+                    pendingFoulSource = 'normal';
+                    pendingSnookererIdx = null;
+                    startShotClock();
                     saveActive();
                     renderAll();
                     showToast('Undid last action');
@@ -1992,6 +2392,8 @@
                 // Match Menu actions
                 document.getElementById('menu-concede-frame').addEventListener('click', () => {
                     const m = activeMatch;
+                    if (!m) return;
+                    closeTableTime(m.activePlayerIdx);
                     finalizeBreak();
                     const list = m.isTeamMode ? m.teams : m.players;
                     let winIdx = 0;
@@ -2005,6 +2407,8 @@
                     showToast(`Frame awarded to ${list[winIdx].name}!`, '#15803d');
                 });
                 document.getElementById('menu-rerack').addEventListener('click', () => {
+                    if (!activeMatch) return;
+                    closeTableTime(activeMatch.activePlayerIdx);
                     activeMatch.frameNumber -= 1;
                     startNewFrame();
                     saveActive();
@@ -2035,17 +2439,20 @@
                     document.querySelectorAll('.corr-score').forEach(inp => {
                         const idx = parseInt(inp.dataset.idx, 10);
                         const val = parseInt(inp.value, 10);
-                        if (!Number.isNaN(idx) && !Number.isNaN(val)) list[idx].score = Math.max(0, val);
+                        if (!Number.isNaN(idx) && !Number.isNaN(val)) list[idx].score = Math.max(-200, Math.min(500, val));
                     });
                     const redsVal = parseInt(document.getElementById('corr-reds').value, 10);
                     if (!Number.isNaN(redsVal)) m.redsRemaining = Math.max(0, Math.min(15, redsVal));
                     addLog('Manual score/reds correction applied');
                     saveActive();
                     closeModal('modal-correction');
+                    resumeShotClock();
                     renderAll();
                 });
                 document.getElementById('menu-end-match').addEventListener('click', () => {
                     const m = activeMatch;
+                    if (!m) return;
+                    closeTableTime(m.activePlayerIdx);
                     finalizeBreak();
                     const list = m.isTeamMode ? m.teams : m.players;
                     matchHistory.unshift({
@@ -2067,6 +2474,7 @@
                     openModal('modal-confirm-discard');
                 });
                 document.getElementById('confirm-discard-yes').addEventListener('click', () => {
+                    discardShotClock();
                     activeMatch = null;
                     saveActive();
                     closeModal('modal-confirm-discard');
@@ -2082,6 +2490,7 @@
                 document.getElementById('btn-breakoff').addEventListener('click', () => {
                     if (!activeMatch) return;
                     pushUndo();
+                    endShotClock(activeMatch.activePlayerIdx);
                     addLog(`${activeMatch.players[activeMatch.activePlayerIdx].name} broke off`);
                     switchTurnTo(getNextPlayerIdx(activeMatch));
                     saveActive();
@@ -2089,7 +2498,7 @@
                 });
                 document.getElementById('btn-miss').addEventListener('click', recordMiss);
                 document.getElementById('btn-safe').addEventListener('click', recordSafe);
-                document.getElementById('btn-escape').addEventListener('click', () => openModal('modal-escape'));
+                document.getElementById('btn-escape').addEventListener('click', () => { pauseShotClock(); openModal('modal-escape'); });
                 document.getElementById('escape-success').addEventListener('click', () => recordEscape(true));
                 document.getElementById('escape-fail').addEventListener('click', () => recordEscape(false));
 
@@ -2106,14 +2515,7 @@
                 });
 
                 // Foul modal
-                document.getElementById('btn-foul').addEventListener('click', () => {
-                    foulPts = 4; foulRedsLost = 0; foulNext = 'next';
-                    document.getElementById('foul-reds-val').textContent = '0';
-                    document.getElementById('foul-free-ball').checked = false;
-                    document.querySelectorAll('.foul-pts-btn').forEach(b => b.classList.toggle('active', b.dataset.pts === '4'));
-                    document.querySelectorAll('.foul-next-btn').forEach(b => b.classList.toggle('active', b.dataset.next === 'next'));
-                    openModal('modal-foul');
-                });
+                document.getElementById('btn-foul').addEventListener('click', () => openFoulModal('', 'normal', null));
                 document.querySelectorAll('.foul-pts-btn').forEach(btn => {
                     btn.addEventListener('click', () => {
                         foulPts = parseInt(btn.dataset.pts, 10);
@@ -2164,22 +2566,23 @@
                     const blob = new Blob([data], { type: 'application/json' });
                     const a = document.createElement('a');
                     a.href = URL.createObjectURL(blob);
-                    a.download = `snooker-stats-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                    a.download = `mysnookerjourney-backup-${new Date().toISOString().slice(0, 10)}.json`;
                     a.click();
                 });
                 document.getElementById('btn-export-csv').addEventListener('click', () => {
-                    const rows = [['Match', 'Player', 'Pots Made', 'Pots Missed', 'Long Made', 'Long Missed', 'Safety Success', 'Safety Fails', 'Highest Break']];
+                    const rows = [['Match', 'Player', 'Pots Made', 'Pots Missed', 'Long Made', 'Long Missed', 'Safety Success', 'Safety Fails', 'Highest Break', 'Shots Timed', 'Avg Shot Time (s)', 'Time on Table (s)']];
                     matchHistory.forEach(m => {
                         (m.players || []).forEach(p => {
                             const s = p.stats || createEmptyStats();
-                            rows.push([m.startedAt || '', p.name, s.potsMade, s.potsMissed, s.longMade, s.longMissed, s.safetySuccess, s.safetyFails, s.highestBreak]);
+                            const avgShotSec = s.shotsTaken ? ((s.shotTimeMs || 0) / s.shotsTaken / 1000).toFixed(1) : '';
+                            rows.push([m.startedAt || '', p.name, s.potsMade, s.potsMissed, s.longMade, s.longMissed, s.safetySuccess, s.safetyFails, s.highestBreak, s.shotsTaken || 0, avgShotSec, Math.round((s.tableTimeMs || 0) / 1000)]);
                         });
                     });
                     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
                     const blob = new Blob([csv], { type: 'text/csv' });
                     const a = document.createElement('a');
                     a.href = URL.createObjectURL(blob);
-                    a.download = `snooker-stats-${new Date().toISOString().slice(0, 10)}.csv`;
+                    a.download = `mysnookerjourney-${new Date().toISOString().slice(0, 10)}.csv`;
                     a.click();
                 });
                 document.getElementById('input-import-json').addEventListener('change', (e) => {
@@ -2191,6 +2594,7 @@
                             const parsed = JSON.parse(String(reader.result));
                             if (Array.isArray(parsed.matchHistory)) matchHistory = parsed.matchHistory;
                             if (parsed.activeMatch) activeMatch = parsed.activeMatch;
+                            discardShotClock();
                             saveHistory();
                             saveActive();
                             showToast('Backup imported!', '#15803d');
@@ -2203,6 +2607,7 @@
                     reader.readAsText(file);
                 });
                 document.getElementById('btn-clear-all').addEventListener('click', () => {
+                    discardShotClock();
                     activeMatch = null;
                     matchHistory = [];
                     safeRemoveItem(KEY_ACTIVE);
