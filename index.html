@@ -12,7 +12,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <title>MySnookerJourney — v4.8</title>
+    <title>MySnookerJourney — v4.9</title>
     <style>
         /* ================= RESET & SAFE FULL-HEIGHT LAYOUT ================= */
         *, *::before, *::after {
@@ -177,6 +177,31 @@
         }
 
         /* ================= SCOREBOARD ================= */
+        .frame-score-banner {
+            margin: 6px 8px 0 8px;
+            background: rgba(0,0,0,0.42);
+            border: 1.5px solid rgba(253,224,71,0.55);
+            border-radius: 9px;
+            padding: 5px 8px;
+            text-align: center;
+            flex-shrink: 0;
+            line-height: 1.25;
+        }
+        .frame-score-label {
+            display: block;
+            font-size: 9px;
+            font-weight: 900;
+            letter-spacing: 1.6px;
+            color: #fde047;
+        }
+        .frame-score-value {
+            display: block;
+            font-size: clamp(15px, 4.6vw, 19px);
+            font-weight: 900;
+            color: #ffffff;
+            overflow-wrap: anywhere;
+        }
+        .frame-score-value .fs-num { color: #fde047; font-size: 1.25em; }
         .scoreboard {
             display: grid;
             gap: 5px;
@@ -395,7 +420,7 @@
         }
         .action-row {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 0.95fr) minmax(0, 1.55fr);
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.08fr) minmax(0, 0.82fr) minmax(0, 1.08fr) minmax(0, 1.08fr);
             gap: 4px;
             align-items: stretch;
         }
@@ -435,7 +460,7 @@
             font-size: 11px;
             font-weight: 900;
             letter-spacing: 0.6px;
-            padding: 3px 10px;
+            padding: 3px 6px;
             border-radius: 4px;
             transition: transform 0.14s ease, background 0.14s ease;
         }
@@ -633,6 +658,8 @@
             padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px calc(env(safe-area-inset-bottom, 0px) + 10px) 14px;
             z-index: 100;
         }
+        /* Delete confirmation opens on top of Review Matches/Players. */
+        #modal-confirm-delete { z-index: 130; }
         .modal-box {
             width: 100%;
             max-width: 390px;
@@ -738,6 +765,26 @@
         }
         .seg-btn:disabled { opacity: 0.55; cursor: default; }
         .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+        .delete-record-btn {
+            background: rgba(153,27,27,0.85);
+            border: 1px solid rgba(252,165,165,0.7);
+            color: #ffffff;
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 5px 9px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+        .match-date-input {
+            background: rgba(0,0,0,0.35);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 6px;
+            color: #ffffff;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 4px 6px;
+            color-scheme: dark;
+        }
         .turn-order-choice {
             padding: 11px 8px;
             font-size: 13px;
@@ -893,7 +940,7 @@
             <button id="home-settings" class="metallic-btn">settings</button>
             <button id="home-instructions" class="metallic-btn">instructions</button>
             <div class="home-footer-note">
-                Offline-ready • Local storage autosave • v4.8
+                Offline-ready • Local storage autosave • v4.9
             </div>
         </section>
 
@@ -910,6 +957,10 @@
 
             <!-- TAB 1: MATCH -->
             <section id="tab-match">
+                <div class="frame-score-banner">
+                    <span class="frame-score-label">FRAME SCORE</span>
+                    <span id="frame-score-value" class="frame-score-value">—</span>
+                </div>
                 <div id="scoreboard" class="scoreboard"></div>
 
                 <div class="info-strip">
@@ -954,6 +1005,9 @@
                         <button id="btn-multired" class="act-btn btn-multired">x1 R</button>
                         <div id="btn-long" class="long-toggle" role="button" tabindex="0" aria-label="Toggle Long Pot">
                             <span class="long-pill">LONG</span>
+                        </div>
+                        <div id="btn-rest" class="long-toggle" role="button" tabindex="0" aria-label="Toggle Rest Pot">
+                            <span class="long-pill">REST</span>
                         </div>
                     </div>
                     <div class="ball-grid-pad">
@@ -1064,6 +1118,32 @@
             </div>
         </div>
 
+        <!-- 2a. END MATCH OPTIONS -->
+        <div id="modal-end-match" class="modal-backdrop hidden">
+            <div class="modal-box">
+                <div class="modal-title">
+                    <span>End Match &amp; Save</span>
+                    <button class="modal-close" data-close="modal-end-match">&times;</button>
+                </div>
+                <div id="end-match-summary" style="font-size:13px;font-weight:900;text-align:center;"></div>
+                <div>
+                    <label class="form-label">Date Played</label>
+                    <input type="date" id="end-match-date" class="form-input">
+                </div>
+                <div>
+                    <label class="form-label">Record in Review Players &amp; Trends</label>
+                    <div id="end-match-players" style="display:flex;flex-direction:column;gap:6px;"></div>
+                    <div style="font-size:10.5px;color:rgba(255,255,255,0.72);margin-top:5px;line-height:1.4;">
+                        Unticked players still appear in Review Matches, but their stats from this match won't count towards career records or trends.
+                    </div>
+                </div>
+                <div class="seg-row" style="grid-template-columns:repeat(2,1fr);">
+                    <button class="btn-secondary" data-close="modal-end-match">Cancel</button>
+                    <button id="confirm-end-match" class="btn-primary" style="background:linear-gradient(180deg,#16a34a,#166534);">Save to History</button>
+                </div>
+            </div>
+        </div>
+
         <!-- 2b. CONFIRM DISCARD MATCH -->
         <div id="modal-confirm-discard" class="modal-backdrop hidden">
             <div class="modal-box" style="border-color:#ff6b6b;text-align:center;">
@@ -1074,6 +1154,18 @@
                 <div class="seg-row" style="grid-template-columns:repeat(2,1fr);">
                     <button class="btn-secondary" data-close="modal-confirm-discard">Cancel</button>
                     <button id="confirm-discard-yes" class="btn-danger">Yes, Discard</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2c. CONFIRM DELETE RECORD -->
+        <div id="modal-confirm-delete" class="modal-backdrop hidden">
+            <div class="modal-box" style="border-color:#ff6b6b;text-align:center;">
+                <h3 class="modal-title" style="justify-content:center;color:#fca5a5;">Delete Record?</h3>
+                <p id="confirm-delete-text" style="font-size:12px;margin:0;color:rgba(255,255,255,0.9);line-height:1.45;"></p>
+                <div class="seg-row" style="grid-template-columns:repeat(2,1fr);">
+                    <button class="btn-secondary" data-close="modal-confirm-delete">Cancel</button>
+                    <button id="confirm-delete-yes" class="btn-danger">Yes, Delete</button>
                 </div>
             </div>
         </div>
@@ -1237,7 +1329,11 @@
                     <li><strong>Snooker Escapes:</strong> Tap <strong>Escape</strong> after a snooker. A failed escape takes you straight to the <strong>Record Foul</strong> popup.</li>
                     <li><strong>Foul Points:</strong> Normal fouls give points to everyone else in 3/4-player games (opposing team in 2v2). For failed escapes, choose at match setup whether points go only to the player who laid the snooker, or to everyone else.</li>
                     <li><strong>Foul Attempts:</strong> In the Record Foul popup, select what the player was attempting — safety, pot, long pot or snooker escape — and the foul counts against that stat (failed safety / missed pot / missed long pot / failed escape).</li>
-                    <li><strong>Review Matches:</strong> Each saved match shows every player's stats for that match — pot, long pot, safety, escape and positional percentages, highest and average break, points scored, and shot timing if it was on.</li>
+                    <li><strong>Rest Pots:</strong> Tap <strong>REST</strong> before a pot attempt with the rest, then tap the ball or Miss as usual. Rest pot success rate is shown in Review Matches.</li>
+                    <li><strong>Frame Score:</strong> The frames won by each player are shown in the big FRAME SCORE banner above the score cards.</li>
+                    <li><strong>End Match:</strong> When you end a match and save it to history, you can set the date played and choose which players' records count towards Review Players &amp; Trends. Unticked players still appear in Review Matches.</li>
+                    <li><strong>Review Matches:</strong> Each saved match shows the frame score for every frame (with balls potted), and every player's stats for that match — pot, long pot, rest, safety, escape and positional percentages, balls potted, highest and average break, points scored, and shot timing if it was on. You can edit the date played there, delete a player's record from a match, or delete the whole match.</li>
+                    <li><strong>Review Players &amp; Trends:</strong> Trends are calculated in date-played order. You can delete a player's saved records from their card there.</li>
                     <li><strong>Shot Timing:</strong> Tick the timing option at match setup to track average shot time and time on table per player (Stats tab and Review Players). The clock pauses while popups are open and while you're on the home screen.</li>
                     <li><strong>Undo:</strong> Tap <strong>Back</strong> to revert the last action cleanly.</li>
                 </ul>
@@ -1311,6 +1407,8 @@
             let activeMatch = null;
             let matchHistory = [];
             let longActive = false;
+            let restActive = false;
+            let pendingDelete = null;
             let multiRed = 1;
             let setupCount = 2;
             let setupMode = 'individual';
@@ -1340,6 +1438,8 @@
                     potsMissed: 0,
                     longMade: 0,
                     longMissed: 0,
+                    restMade: 0,
+                    restMissed: 0,
                     safetySuccess: 0,
                     safetyFails: 0,
                     escapesSuccess: 0,
@@ -1362,6 +1462,63 @@
 
             function saveHistory() {
                 safeSetItem(KEY_HISTORY, matchHistory);
+            }
+
+            /* ================= MATCH DATES ================= */
+            function todayISODate() {
+                const d = new Date();
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+            function formatPlayedDate(iso) {
+                if (!iso) return '';
+                const d = new Date(`${iso}T00:00:00`);
+                if (Number.isNaN(d.getTime())) return iso;
+                return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+            }
+            function shortPlayedDate(iso) {
+                if (!iso) return '';
+                const d = new Date(`${iso}T00:00:00`);
+                if (Number.isNaN(d.getTime())) return iso;
+                return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+            }
+            // ISO date (yyyy-mm-dd) a match was played. New matches store
+            // playedDate; older ones only have a locale startedAt string.
+            function getMatchPlayedDateISO(m) {
+                if (!m) return '';
+                if (m.playedDate && /^\d{4}-\d{2}-\d{2}$/.test(m.playedDate)) return m.playedDate;
+                if (m.startedAt) {
+                    const d = new Date(m.startedAt);
+                    if (!Number.isNaN(d.getTime())) {
+                        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                    }
+                }
+                return '';
+            }
+            function getMatchDateValue(m) {
+                const iso = getMatchPlayedDateISO(m);
+                return iso ? new Date(`${iso}T00:00:00`).getTime() : 0;
+            }
+
+            // Snapshot of the current frame's scores (and balls potted) for
+            // the match history / Review Matches frame-by-frame list.
+            function currentFrameScoreEntry(m, winnerName, inProgress) {
+                const list = m.isTeamMode ? m.teams : m.players;
+                return {
+                    frame: m.frameNumber,
+                    winner: winnerName || null,
+                    inProgress: !!inProgress,
+                    scores: list.map(x => ({
+                        name: x.name,
+                        score: x.score,
+                        ballsPotted: Array.isArray(x.pottedBalls) ? x.pottedBalls.length : 0
+                    }))
+                };
+            }
+
+            function openDeleteConfirm(payload, text) {
+                pendingDelete = payload;
+                document.getElementById('confirm-delete-text').textContent = text;
+                openModal('modal-confirm-delete');
             }
 
             /* ================= SHOT TIMING ================= */
@@ -1697,6 +1854,7 @@
 
                 p.stats.potsMade += qty;
                 if (longActive) p.stats.longMade += 1;
+                if (restActive) p.stats.restMade = (p.stats.restMade || 0) + 1;
                 if (m.currentBreak > 0) {
                     p.stats.posAttempts += 1;
                     p.stats.posSuccess += 1;
@@ -1730,9 +1888,10 @@
                 }
 
                 const label = qty > 1 ? `${qty}x Red` : info.name;
-                addLog(`${p.name} potted ${label} (+${pts})${longActive ? ' [LONG]' : ''}`);
+                addLog(`${p.name} potted ${label} (+${pts})${longActive ? ' [LONG]' : ''}${restActive ? ' [REST]' : ''}`);
 
                 longActive = false;
+                restActive = false;
                 multiRed = 1;
 
                 // Team alternate shots rule (Scotch Doubles)
@@ -1755,13 +1914,15 @@
                 const p = m.players[m.activePlayerIdx];
                 p.stats.potsMissed += 1;
                 if (longActive) p.stats.longMissed += 1;
+                if (restActive) p.stats.restMissed = (p.stats.restMissed || 0) + 1;
                 if (m.currentBreak > 0) p.stats.posAttempts += 1;
 
-                addLog(`${p.name} missed${longActive ? ' [LONG]' : ''}`);
+                addLog(`${p.name} missed${longActive ? ' [LONG]' : ''}${restActive ? ' [REST]' : ''}`);
                 finalizeBreak();
                 switchTurnTo(getNextPlayerIdx(m));
 
                 longActive = false;
+                restActive = false;
                 multiRed = 1;
                 saveActive();
                 renderAll();
@@ -1782,6 +1943,7 @@
                 switchTurnTo(getNextPlayerIdx(m));
 
                 longActive = false;
+                restActive = false;
                 multiRed = 1;
                 saveActive();
                 renderAll();
@@ -1838,6 +2000,8 @@
                     ? m.pendingSafetyPlayerIdx
                     : getPreviousPlayerIdx(m);
                 resolvePendingSafety(false);
+                restActive = false;
+                longActive = false;
 
                 const p = m.players[m.activePlayerIdx];
                 if (success) {
@@ -1896,6 +2060,7 @@
                     } else if (attempt === 'pot' || attempt === 'long') {
                         p.stats.potsMissed = (p.stats.potsMissed || 0) + 1;
                         if (attempt === 'long') p.stats.longMissed = (p.stats.longMissed || 0) + 1;
+                        if (restActive) p.stats.restMissed = (p.stats.restMissed || 0) + 1;
                         if (m.currentBreak > 0) p.stats.posAttempts = (p.stats.posAttempts || 0) + 1;
                     } else if (attempt === 'escape') {
                         p.stats.escapesFail = (p.stats.escapesFail || 0) + 1;
@@ -1955,6 +2120,7 @@
                 pendingFoulSource = 'normal';
                 pendingSnookererIdx = null;
                 longActive = false;
+                restActive = false;
                 multiRed = 1;
 
                 closeModal('modal-foul');
@@ -2035,6 +2201,11 @@
 
                 const sb = document.getElementById('scoreboard');
                 const items = m.isTeamMode ? m.teams : m.players;
+                // Prominent frame (match) score across the top, instead of a
+                // small pill at the side of each score card.
+                document.getElementById('frame-score-value').innerHTML = items
+                    .map(x => `${escHtml(x.name)} <span class="fs-num">${x.framesWon || 0}</span>`)
+                    .join(items.length === 2 ? ' — ' : ' &nbsp;•&nbsp; ');
                 sb.dataset.players = String(items.length);
                 // minmax(0, 1fr) lets columns shrink below their content size;
                 // plain 1fr kept a minimum width and pushed 3+ player cards
@@ -2061,7 +2232,6 @@
                         <div class="score-card ${isActive ? 'active' : ''}" data-switch-idx="${idx}">
                             <div class="score-card-top">
                                 <span class="player-name">${escHtml(item.name)}</span>
-                                <span class="frames-pill">${item.framesWon}F</span>
                             </div>
                             <div class="player-score">${item.score}</div>
                             ${sub}
@@ -2095,7 +2265,8 @@
 
                 const activePlayer = m.players[m.activePlayerIdx];
                 document.getElementById('status-text').textContent = `${activePlayer.name} to play${m.onColor ? ' (Colour)' : ''}`;
-                document.getElementById('status-badge').textContent = m.freeBallActive ? 'FREE BALL' : (longActive ? 'LONG ON' : '');
+                document.getElementById('status-badge').textContent = m.freeBallActive ? 'FREE BALL'
+                    : [longActive ? 'LONG ON' : '', restActive ? 'REST ON' : ''].filter(Boolean).join(' + ');
 
                 // Snookers Required / Ahead Banner
                 const snkBanner = document.getElementById('snookers-banner');
@@ -2129,6 +2300,7 @@
                 // Action toggle states
                 document.getElementById('btn-multired').textContent = `x${multiRed} R`;
                 document.getElementById('btn-long').classList.toggle('active', longActive);
+                document.getElementById('btn-rest').classList.toggle('active', restActive);
 
                 // Ball button glow / dim hints
                 document.querySelectorAll('.pad-btn[data-ball]').forEach(btn => {
@@ -2301,11 +2473,29 @@
                     el.innerHTML = `<div style="font-size:12px;text-align:center;color:rgba(255,255,255,0.65);padding:10px;">No saved matches yet.</div>`;
                     return;
                 }
-                el.innerHTML = matchHistory.map(m => {
+                // Newest played date first; original order breaks ties.
+                const entries = matchHistory
+                    .map((m, idx) => ({ m, idx }))
+                    .sort((a, b) => (getMatchDateValue(b.m) - getMatchDateValue(a.m)) || (a.idx - b.idx));
+                el.innerHTML = entries.map(({ m, idx: matchIdx }) => {
                     const players = (m && Array.isArray(m.players)) ? m.players : [];
-                    const playerStats = players.length ? players.map(player => {
+                    const playedISO = getMatchPlayedDateISO(m);
+                    const rawFrames = (m && Array.isArray(m.frameScores) && m.frameScores.length)
+                        ? m.frameScores
+                        : ((m && Array.isArray(m.completedFrames)) ? m.completedFrames.filter(f => f && Array.isArray(f.scores)) : []);
+                    const frameScoresHtml = rawFrames.length ? `
+                        <div style="margin-top:7px;border-top:1px solid rgba(255,255,255,0.14);padding-top:6px;">
+                            <div style="font-size:10px;font-weight:900;letter-spacing:1px;color:#fde047;">FRAME SCORES</div>
+                            ${rawFrames.map(f => `
+                                <div style="font-size:11px;color:rgba(255,255,255,0.9);line-height:1.5;">
+                                    <strong>Frame ${f.frame}:</strong> ${(f.scores || []).map(sc => `${escHtml(sc.name)} <strong>${sc.score}</strong> (${sc.ballsPotted || 0} ball${(sc.ballsPotted || 0) === 1 ? '' : 's'} potted)`).join(' – ')}${f.winner ? ` &nbsp;✓ ${escHtml(f.winner)}` : ''}${f.inProgress ? ' &nbsp;(in progress when match ended)' : ''}
+                                </div>`).join('')}
+                        </div>`
+                        : `<div style="margin-top:7px;border-top:1px solid rgba(255,255,255,0.14);padding-top:6px;font-size:10.5px;color:rgba(255,255,255,0.65);">Frame scores were not recorded for this match.</div>`;
+                    const playerStats = players.length ? players.map((player, playerIdx) => {
+                        const deleteBtn = `<div style="text-align:right;margin-top:3px;"><button class="delete-record-btn delete-player-match" data-match-idx="${matchIdx}" data-player-idx="${playerIdx}">Delete player record</button></div>`;
                         if (!player || !player.stats) {
-                            return `<div style="font-size:11px;color:rgba(255,255,255,0.7);">${escHtml((player && player.name) || 'Player')}: no stats recorded for this match.</div>`;
+                            return `<div style="font-size:11px;color:rgba(255,255,255,0.7);">${escHtml((player && player.name) || 'Player')}: no stats recorded for this match.${deleteBtn}</div>`;
                         }
                         const s = player.stats;
                         const breaks = Array.isArray(s.breaks) ? s.breaks : [];
@@ -2316,6 +2506,9 @@
                         const timingText = s.shotsTaken
                             ? ` • Avg shot ${formatAvgShotTime(s.shotTimeMs || 0, s.shotsTaken)} • Table ${formatDuration(s.tableTimeMs || 0)}`
                             : '';
+                        const excludedText = player.includeInReviewPlayers === false
+                            ? ' • <span style="color:#fca5a5;font-weight:800;">Not counted in Review Players &amp; Trends</span>'
+                            : '';
                         return `
                             <div>
                                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
@@ -2323,34 +2516,85 @@
                                     <span style="flex-shrink:0;background:rgba(253,224,71,0.16);border:1px solid rgba(253,224,71,0.55);color:#fde047;font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:10px;">Highest break: ${highestBreak}</span>
                                 </div>
                                 <div style="font-size:10.5px;color:rgba(255,255,255,0.88);margin-top:2px;line-height:1.45;">
-                                    Pot ${pct(s.potsMade || 0, (s.potsMade || 0) + (s.potsMissed || 0))} (${s.potsMade || 0}/${(s.potsMade || 0) + (s.potsMissed || 0)}) • Long ${pct(s.longMade || 0, (s.longMade || 0) + (s.longMissed || 0))} (${s.longMade || 0}/${(s.longMade || 0) + (s.longMissed || 0)}) • Safety ${pct(s.safetySuccess || 0, (s.safetySuccess || 0) + (s.safetyFails || 0))} (${s.safetySuccess || 0}/${(s.safetySuccess || 0) + (s.safetyFails || 0)}) • Escape ${pct(s.escapesSuccess || 0, (s.escapesSuccess || 0) + (s.escapesFail || 0))} (${s.escapesSuccess || 0}/${(s.escapesSuccess || 0) + (s.escapesFail || 0)}) • Positional ${pct(s.posSuccess || 0, s.posAttempts || 0)} (${s.posSuccess || 0}/${s.posAttempts || 0})
+                                    Pot ${pct(s.potsMade || 0, (s.potsMade || 0) + (s.potsMissed || 0))} (${s.potsMade || 0}/${(s.potsMade || 0) + (s.potsMissed || 0)}) • Long ${pct(s.longMade || 0, (s.longMade || 0) + (s.longMissed || 0))} (${s.longMade || 0}/${(s.longMade || 0) + (s.longMissed || 0)}) • Rest ${pct(s.restMade || 0, (s.restMade || 0) + (s.restMissed || 0))} (${s.restMade || 0}/${(s.restMade || 0) + (s.restMissed || 0)}) • Safety ${pct(s.safetySuccess || 0, (s.safetySuccess || 0) + (s.safetyFails || 0))} (${s.safetySuccess || 0}/${(s.safetySuccess || 0) + (s.safetyFails || 0)}) • Escape ${pct(s.escapesSuccess || 0, (s.escapesSuccess || 0) + (s.escapesFail || 0))} (${s.escapesSuccess || 0}/${(s.escapesSuccess || 0) + (s.escapesFail || 0)}) • Positional ${pct(s.posSuccess || 0, s.posAttempts || 0)} (${s.posSuccess || 0}/${s.posAttempts || 0})
                                 </div>
                                 <div style="font-size:10.5px;color:rgba(255,255,255,0.7);line-height:1.45;">
-                                    Avg break ${avgBreak} (${breaks.length} break${breaks.length === 1 ? '' : 's'}) • Points scored ${s.totalPoints || 0}${timingText}
+                                    Balls potted ${s.potsMade || 0} • Avg break ${avgBreak} (${breaks.length} break${breaks.length === 1 ? '' : 's'}) • Points scored ${s.totalPoints || 0}${timingText}${excludedText}
                                 </div>
+                                ${deleteBtn}
                             </div>`;
                     }).join('') : `<div style="font-size:11px;color:rgba(255,255,255,0.7);">Player stats were not recorded for this match.</div>`;
                     return `
                         <div class="card" style="padding:8px;">
-                            <div style="font-size:12.5px;font-weight:800;">${escHtml((m && m.summary) || 'Match')}</div>
-                            <div style="font-size:10px;color:rgba(255,255,255,0.7);">${escHtml((m && m.startedAt) || '')} • ${(m && m.framesCount) || 1} frame(s)</div>
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+                                <div style="font-size:12.5px;font-weight:800;min-width:0;">${escHtml((m && m.summary) || 'Match')}</div>
+                                <button class="delete-record-btn delete-match" data-match-idx="${matchIdx}" style="flex-shrink:0;">Delete match</button>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                                <label style="font-size:10.5px;color:rgba(255,255,255,0.75);font-weight:800;">Date played</label>
+                                <input type="date" class="match-date-input" data-match-idx="${matchIdx}" value="${playedISO}">
+                                <span style="font-size:10px;color:rgba(255,255,255,0.7);">${(m && m.framesCount) || rawFrames.length || 1} frame(s)${playedISO ? ` • ${escHtml(formatPlayedDate(playedISO))}` : ''}</span>
+                            </div>
+                            ${frameScoresHtml}
                             <div style="margin-top:7px;border-top:1px solid rgba(255,255,255,0.14);padding-top:7px;display:flex;flex-direction:column;gap:8px;">
                                 ${playerStats}
                             </div>
                         </div>`;
                 }).join('');
+
+                el.querySelectorAll('.match-date-input').forEach(inp => {
+                    inp.addEventListener('change', () => {
+                        const match = matchHistory[parseInt(inp.dataset.matchIdx, 10)];
+                        if (!match || !inp.value) return;
+                        match.playedDate = inp.value;
+                        match.startedAt = formatPlayedDate(inp.value);
+                        saveHistory();
+                        renderReviewMatches();
+                        showToast('Match date updated — trends use this date.', '#15803d');
+                    });
+                });
+                el.querySelectorAll('.delete-match').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const matchIdx = parseInt(btn.dataset.matchIdx, 10);
+                        const match = matchHistory[matchIdx];
+                        openDeleteConfirm(
+                            { type: 'match', matchIdx },
+                            `Delete this match (${(match && match.summary) || 'Match'}) and all its player records? This cannot be undone.`
+                        );
+                    });
+                });
+                el.querySelectorAll('.delete-player-match').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const matchIdx = parseInt(btn.dataset.matchIdx, 10);
+                        const playerIdx = parseInt(btn.dataset.playerIdx, 10);
+                        const match = matchHistory[matchIdx];
+                        const player = match && Array.isArray(match.players) ? match.players[playerIdx] : null;
+                        openDeleteConfirm(
+                            { type: 'playerMatch', matchIdx, playerIdx },
+                            `Delete ${player ? player.name : 'this player'}'s record from this match? The match itself stays in Review Matches. This cannot be undone.`
+                        );
+                    });
+                });
             }
 
             function renderReviewPlayers() {
                 const agg = {};
-                const ordered = [...matchHistory].reverse();
-                if (activeMatch) ordered.push(activeMatch);
+                // Trends follow the date each match was played (oldest to
+                // newest), not the order matches were saved in. Ties keep
+                // the older-saved match first; the live match comes last
+                // among matches on its date.
+                const entries = matchHistory.map((m, idx) => ({ m, idx, isActive: false }));
+                if (activeMatch) entries.push({ m: activeMatch, idx: -1, isActive: true });
+                entries.sort((a, b) => (getMatchDateValue(a.m) - getMatchDateValue(b.m))
+                    || ((a.isActive ? 1 : 0) - (b.isActive ? 1 : 0))
+                    || (b.idx - a.idx));
 
-                ordered.forEach((m, idx) => {
+                entries.forEach(({ m, isActive }, idx) => {
                     if (!m || !Array.isArray(m.players)) return;
-                    const label = (activeMatch && m.id === activeMatch.id) ? 'Live' : `M${idx + 1}`;
+                    const label = isActive ? 'Live' : (shortPlayedDate(getMatchPlayedDateISO(m)) || `M${idx + 1}`);
                     m.players.forEach((p, pIdx) => {
                         if (!p || !p.name || !p.stats) return;
+                        if (p.includeInReviewPlayers === false) return;
                         if (!agg[p.name]) agg[p.name] = { total: createEmptyStats(), matches: [] };
                         const a = agg[p.name].total, s = p.stats;
                         a.potsMade += s.potsMade || 0;
@@ -2438,11 +2682,23 @@
                             </div>
                             ${buildPlayerTrendSVG(series, trendMetric)}
                             <table class="trend-table">
-                                <thead><tr><th>Match</th><th>Pot</th><th>Long</th><th>Safe</th><th>Avg B</th><th>High Brk</th></tr></thead>
+                                <thead><tr><th>Date</th><th>Pot</th><th>Long</th><th>Safe</th><th>Avg B</th><th>High Brk</th></tr></thead>
                                 <tbody>${rows}</tbody>
                             </table>
+                            <div style="text-align:right;margin-top:6px;">
+                                <button class="delete-record-btn delete-player-record" data-name="${encodeURIComponent(name)}">Delete player record</button>
+                            </div>
                         </div>`;
                 }).join('');
+                listEl.querySelectorAll('.delete-player-record').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const name = decodeURIComponent(btn.dataset.name || '');
+                        openDeleteConfirm(
+                            { type: 'playerAll', name },
+                            `Delete all saved match records for ${name}? Their career stats and trends will be removed. A match currently in progress is not affected. This cannot be undone.`
+                        );
+                    });
+                });
             }
 
             /* ================= SETUP HELPERS ================= */
@@ -2559,7 +2815,8 @@
                     safeSetItem(KEY_SETUP_PREFS, { escapeFoulSnookererOnly, timingEnabled });
                     activeMatch = {
                         id: 'match_' + Date.now(),
-                        startedAt: new Date().toLocaleDateString(),
+                        startedAt: formatPlayedDate(todayISODate()),
+                        playedDate: todayISODate(),
                         frameNumber: 1,
                         isTeamMode,
                         teamRule: setupTeamRule,
@@ -2618,7 +2875,7 @@
                     let winIdx = 0;
                     list.forEach((x, i) => { if (x.score > list[winIdx].score) winIdx = i; });
                     list[winIdx].framesWon += 1;
-                    m.completedFrames.push({ frame: m.frameNumber, winner: list[winIdx].name });
+                    m.completedFrames.push(currentFrameScoreEntry(m, list[winIdx].name, false));
                     startNewFrame();
                     saveActive();
                     closeModal('modal-match-menu');
@@ -2671,20 +2928,53 @@
                 document.getElementById('menu-end-match').addEventListener('click', () => {
                     const m = activeMatch;
                     if (!m) return;
+                    const list = m.isTeamMode ? m.teams : m.players;
+                    document.getElementById('end-match-summary').textContent =
+                        list.map(x => `${x.name} (${x.framesWon})`).join(' vs ');
+                    document.getElementById('end-match-date').value = getMatchPlayedDateISO(m) || todayISODate();
+                    document.getElementById('end-match-players').innerHTML = m.players.map((player, idx) => `
+                        <label class="setup-check">
+                            <input type="checkbox" class="end-match-include" data-idx="${idx}" ${player.includeInReviewPlayers === false ? '' : 'checked'}>
+                            <span>${escHtml(player.name)}</span>
+                        </label>`).join('');
+                    closeModal('modal-match-menu');
+                    openModal('modal-end-match');
+                });
+                document.getElementById('confirm-end-match').addEventListener('click', () => {
+                    const m = activeMatch;
+                    if (!m) return;
                     closeTableTime(m.activePlayerIdx);
                     finalizeBreak();
                     const list = m.isTeamMode ? m.teams : m.players;
+                    const playedDate = document.getElementById('end-match-date').value || getMatchPlayedDateISO(m) || todayISODate();
+                    document.querySelectorAll('.end-match-include').forEach(inp => {
+                        const idx = parseInt(inp.dataset.idx, 10);
+                        if (m.players[idx]) m.players[idx].includeInReviewPlayers = !!inp.checked;
+                    });
+                    // Frame-by-frame scores: completed frames, plus the
+                    // current frame if play has started in it (or no frame
+                    // has been completed yet).
+                    const frameScores = (m.completedFrames || []).map(f => ({ ...f }));
+                    const currentPlayed = (m.frameLog || []).some(e => e && e.text && !e.text.startsWith('Head start:'))
+                        || m.redsRemaining < 15
+                        || list.some(x => x.score !== (x.headstart || 0));
+                    if (currentPlayed || frameScores.length === 0) {
+                        frameScores.push(currentFrameScoreEntry(m, null, currentPlayed));
+                    }
                     matchHistory.unshift({
                         id: m.id,
-                        startedAt: m.startedAt,
-                        framesCount: m.completedFrames.length || 1,
+                        startedAt: formatPlayedDate(playedDate),
+                        playedDate,
+                        framesCount: frameScores.length || 1,
+                        frameScores,
+                        isTeamMode: !!m.isTeamMode,
                         summary: list.map(x => `${x.name} (${x.framesWon})`).join(' vs '),
                         players: m.players
                     });
                     saveHistory();
                     activeMatch = null;
                     saveActive();
-                    closeModal('modal-match-menu');
+                    closeModal('modal-end-match');
                     showHomeScreen();
                     showToast('Match saved to history!', '#15803d');
                 });
@@ -2710,6 +3000,8 @@
                     if (!activeMatch) return;
                     pushUndo();
                     endShotClock(activeMatch.activePlayerIdx);
+                    restActive = false;
+                    longActive = false;
                     addLog(`${activeMatch.players[activeMatch.activePlayerIdx].name} broke off`);
                     if (!activeMatch.isTeamMode && activeMatch.players.length > 2) {
                         // Choose this frame's attacking order before the turn
@@ -2749,6 +3041,34 @@
                 document.getElementById('btn-long').addEventListener('click', () => {
                     longActive = !longActive;
                     renderMatchTab();
+                });
+                document.getElementById('btn-rest').addEventListener('click', () => {
+                    restActive = !restActive;
+                    renderMatchTab();
+                });
+                document.getElementById('confirm-delete-yes').addEventListener('click', () => {
+                    const del = pendingDelete;
+                    pendingDelete = null;
+                    closeModal('modal-confirm-delete');
+                    if (!del) return;
+                    if (del.type === 'match') {
+                        matchHistory.splice(del.matchIdx, 1);
+                        showToast('Match deleted.', '#991b1b');
+                    } else if (del.type === 'playerMatch') {
+                        const match = matchHistory[del.matchIdx];
+                        if (match && Array.isArray(match.players)) match.players.splice(del.playerIdx, 1);
+                        showToast('Player record deleted from match.', '#991b1b');
+                    } else if (del.type === 'playerAll') {
+                        matchHistory.forEach(match => {
+                            if (match && Array.isArray(match.players)) {
+                                match.players = match.players.filter(player => !player || player.name !== del.name);
+                            }
+                        });
+                        showToast(`All saved records for ${del.name} deleted.`, '#991b1b');
+                    }
+                    saveHistory();
+                    renderReviewMatches();
+                    renderReviewPlayers();
                 });
                 document.querySelectorAll('.pad-btn[data-ball]').forEach(btn => {
                     btn.addEventListener('click', () => potBall(btn.dataset.ball));
@@ -2822,7 +3142,7 @@
                         (m.players || []).forEach(p => {
                             const s = p.stats || createEmptyStats();
                             const avgShotSec = s.shotsTaken ? ((s.shotTimeMs || 0) / s.shotsTaken / 1000).toFixed(1) : '';
-                            rows.push([m.startedAt || '', p.name, s.potsMade, s.potsMissed, s.longMade, s.longMissed, s.safetySuccess, s.safetyFails, s.highestBreak, s.shotsTaken || 0, avgShotSec, Math.round((s.tableTimeMs || 0) / 1000)]);
+                            rows.push([getMatchPlayedDateISO(m) || m.startedAt || '', p.name, s.potsMade, s.potsMissed, s.longMade, s.longMissed, s.safetySuccess, s.safetyFails, s.highestBreak, s.shotsTaken || 0, avgShotSec, Math.round((s.tableTimeMs || 0) / 1000)]);
                         });
                     });
                     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
