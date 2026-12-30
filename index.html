@@ -12,7 +12,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <title>MySnookerJourney — v4.10</title>
+    <title>MySnookerJourney — v4.11</title>
     <style>
         /* ================= RESET & SAFE FULL-HEIGHT LAYOUT ================= */
         *, *::before, *::after {
@@ -988,7 +988,7 @@
             <button id="home-settings" class="metallic-btn">settings</button>
             <button id="home-instructions" class="metallic-btn">instructions</button>
             <div class="home-footer-note">
-                Offline-ready • Local storage autosave • v4.10
+                Offline-ready • Local storage autosave • v4.11
             </div>
         </section>
 
@@ -1278,6 +1278,8 @@
                     <button id="escape-success" class="btn-primary">Success</button>
                     <button id="escape-fail" class="btn-danger">Fail &rarr; Record Foul</button>
                 </div>
+                <button id="escape-success-opp-pots" class="btn-secondary" style="width:100%;">Success — but opponent pots</button>
+                <p style="font-size:11px;margin:0;color:rgba(255,255,255,0.7);line-height:1.4;">Escaped the snooker, but left a pot on and the opponent pots it. Still counts as a successful escape, recorded separately so you can see how often escapes leave a chance. Record the opponent's pot as normal on their shot.</p>
             </div>
         </div>
 
@@ -1374,14 +1376,14 @@
                     <li><strong>Teams (2v2):</strong> Select 4 players &rarr; <strong>2v2 Teams</strong> &rarr; choose <em>Alternate Shots</em> or <em>Keep Break</em>.</li>
                     <li><strong>Attacking Order (3/4 players):</strong> Tap the breaker, tap <strong>Break Off</strong>, then tap the other players in the order they will play that frame. The app follows that rotation until the next frame.</li>
                     <li><strong>Head Starts:</strong> When starting a match, give any player head-start points — they begin every frame with that score.</li>
-                    <li><strong>Snooker Escapes:</strong> Tap <strong>Escape</strong> after a snooker. A failed escape takes you straight to the <strong>Record Foul</strong> popup.</li>
+                    <li><strong>Snooker Escapes:</strong> Tap <strong>Escape</strong> after a snooker. A failed escape takes you straight to the <strong>Record Foul</strong> popup. If the player escapes but leaves a pot on and the opponent pots it, choose <strong>Success — but opponent pots</strong>: it still counts as a successful escape, flagged separately in the stats, and you record the opponent's pot as normal.</li>
                     <li><strong>Foul Points:</strong> Normal fouls give points to everyone else in 3/4-player games (opposing team in 2v2). For failed escapes, choose at match setup whether points go only to the player who laid the snooker, or to everyone else.</li>
                     <li><strong>Foul Attempts:</strong> In the Record Foul popup, select what the player was attempting — safety, pot, long pot or snooker escape — and the foul counts against that stat (failed safety / missed pot / missed long pot / failed escape).</li>
                     <li><strong>Rest Pots:</strong> Tap <strong>REST</strong> before a pot attempt with the rest, then tap the ball or Miss as usual. Rest pot success rate is shown in Review Matches.</li>
                     <li><strong>Frame Score:</strong> The frames won by each player are shown in the big FRAME SCORE banner above the score cards.</li>
                     <li><strong>End Match:</strong> When you end a match and save it to history, you can set the date played and choose which players' records count towards Review Players &amp; Trends. Unticked players still appear in Review Matches.</li>
                     <li><strong>Review Matches:</strong> The list shows only the date played and the match score. Tap a match to see the frame score for every frame (with balls potted) and every player's stats for that match — pot, long pot, rest, safety, escape and positional percentages, balls potted, highest and average break, points scored, and shot timing if it was on. On that page you can also edit the date played, delete a player's record from the match, or delete the whole match.</li>
-                    <li><strong>Review Players &amp; Trends:</strong> The list shows player names only. Tap a player to see their career stats and trends (calculated in date-played order), and to delete their saved records.</li>
+                    <li><strong>Review Players &amp; Trends:</strong> The list shows player names only. Tap a player to see their career averages and trends (calculated in date-played order), and to delete their saved records. Averages are weighted by the number of balls/attempts involved, so bigger matches count more; the form table compares the latest match against that weighted average form from earlier matches.</li>
                     <li><strong>Shot Timing:</strong> Tick the timing option at match setup to track average shot time and time on table per player (Stats tab and Review Players). The clock pauses while popups are open and while you're on the home screen.</li>
                     <li><strong>Undo:</strong> Tap <strong>Back</strong> to revert the last action cleanly.</li>
                 </ul>
@@ -1496,6 +1498,7 @@
                     safetyFails: 0,
                     escapesSuccess: 0,
                     escapesFail: 0,
+                    escapesSuccessOpponentPotted: 0,
                     posSuccess: 0,
                     posAttempts: 0,
                     totalPoints: 0,
@@ -2046,7 +2049,7 @@
                 openModal('modal-foul');
             }
 
-            function recordEscape(success) {
+            function recordEscape(success, opponentPots) {
                 const m = activeMatch;
                 if (!m) return;
                 pushUndo();
@@ -2064,7 +2067,18 @@
                 const p = m.players[m.activePlayerIdx];
                 if (success) {
                     p.stats.escapesSuccess += 1;
-                    addLog(`${p.name} escaped snooker (Success)`);
+                    if (opponentPots) {
+                        // Escaped legally but left a pot on: still a
+                        // successful escape, flagged so Review can show how
+                        // often escapes hand the opponent a chance. The
+                        // snookerer's safety already counted as a success
+                        // above; the opponent's pot is recorded as normal
+                        // on their shot (score, break, pot stats).
+                        p.stats.escapesSuccessOpponentPotted = (p.stats.escapesSuccessOpponentPotted || 0) + 1;
+                    }
+                    addLog(opponentPots
+                        ? `${p.name} escaped snooker (Success, but opponent pots)`
+                        : `${p.name} escaped snooker (Success)`);
                     finalizeBreak();
                     switchTurnTo(getNextPlayerIdx(m));
                     closeModal('modal-escape');
@@ -2430,7 +2444,7 @@
                                 <div class="stat-box">
                                     <div class="stat-label">Snooker Escape</div>
                                     <div class="stat-val">${pct(s.escapesSuccess, s.escapesSuccess + s.escapesFail)}</div>
-                                    <div class="stat-sub">${s.escapesSuccess} / ${s.escapesSuccess + s.escapesFail}</div>
+                                    <div class="stat-sub">${s.escapesSuccess} / ${s.escapesSuccess + s.escapesFail}${s.escapesSuccessOpponentPotted ? ` • opp. potted after ${s.escapesSuccessOpponentPotted}` : ''}</div>
                                 </div>
                                 <div class="stat-box">
                                     <div class="stat-label">Positional Play</div>
@@ -2497,9 +2511,11 @@
             }
 
             /* ================= REVIEW PLAYERS & TREND SVG ================= */
-            function buildPlayerTrendSVG(points, metric) {
+            function buildPlayerTrendSVG(points, metric, averageVal) {
                 const w = 310, h = 92, padX = 26, padY = 18;
-                const maxVal = metric === 'avgBreak' ? Math.max(10, ...points.map(p => p.val)) : 100;
+                const maxVal = metric === 'avgBreak'
+                    ? Math.max(10, ...points.map(p => p.val), averageVal || 0)
+                    : 100;
                 const coords = points.map((pt, i) => {
                     const x = points.length === 1 ? w / 2 : padX + (i / (points.length - 1)) * (w - padX * 2);
                     const y = (h - padY) - (pt.val / Math.max(1, maxVal)) * (h - padY * 2);
@@ -2522,7 +2538,17 @@
                     <text x="${c.x.toFixed(1)}" y="${(c.y - 7).toFixed(1)}" font-size="8.5" font-weight="bold" fill="#ffffff" text-anchor="middle">${metric === 'avgBreak' ? c.val.toFixed(1) : Math.round(c.val) + '%'}</text>
                 `).join('');
 
-                return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;background:rgba(0,0,0,0.22);border-radius:8px;margin-top:6px;">${grid}${poly}${dots}</svg>`;
+                // Dashed line at the player's weighted average form, so each
+                // match point reads as above/below their own average.
+                let avgLine = '';
+                if (averageVal !== null && averageVal !== undefined && isFinite(averageVal)) {
+                    const ay = (h - padY) - (averageVal / Math.max(1, maxVal)) * (h - padY * 2);
+                    const avgLabel = metric === 'avgBreak' ? averageVal.toFixed(1) : Math.round(averageVal) + '%';
+                    avgLine = `<line x1="${padX}" y1="${ay.toFixed(1)}" x2="${w - padX}" y2="${ay.toFixed(1)}" stroke="#fde047" stroke-width="1.4" stroke-dasharray="5,3" opacity="0.85" />
+                            <text x="${w - padX}" y="${(ay - 3).toFixed(1)}" font-size="8" font-weight="bold" fill="#fde047" text-anchor="end">avg ${avgLabel}</text>`;
+                }
+
+                return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;background:rgba(0,0,0,0.22);border-radius:8px;margin-top:6px;">${grid}${avgLine}${poly}${dots}</svg>`;
             }
 
             function renderReviewMatches() {
@@ -2596,6 +2622,9 @@
                         const timingText = s.shotsTaken
                             ? ` • Avg shot ${formatAvgShotTime(s.shotTimeMs || 0, s.shotsTaken)} • Table ${formatDuration(s.tableTimeMs || 0)}`
                             : '';
+                        const escapeOppText = s.escapesSuccessOpponentPotted
+                            ? ` • Opp. potted after escape ${s.escapesSuccessOpponentPotted}`
+                            : '';
                         const excludedText = player.includeInReviewPlayers === false
                             ? ' • <span style="color:#fca5a5;font-weight:800;">Not counted in Review Players &amp; Trends</span>'
                             : '';
@@ -2609,7 +2638,7 @@
                                     Pot ${pct(s.potsMade || 0, (s.potsMade || 0) + (s.potsMissed || 0))} (${s.potsMade || 0}/${(s.potsMade || 0) + (s.potsMissed || 0)}) • Long ${pct(s.longMade || 0, (s.longMade || 0) + (s.longMissed || 0))} (${s.longMade || 0}/${(s.longMade || 0) + (s.longMissed || 0)}) • Rest ${pct(s.restMade || 0, (s.restMade || 0) + (s.restMissed || 0))} (${s.restMade || 0}/${(s.restMade || 0) + (s.restMissed || 0)}) • Safety ${pct(s.safetySuccess || 0, (s.safetySuccess || 0) + (s.safetyFails || 0))} (${s.safetySuccess || 0}/${(s.safetySuccess || 0) + (s.safetyFails || 0)}) • Escape ${pct(s.escapesSuccess || 0, (s.escapesSuccess || 0) + (s.escapesFail || 0))} (${s.escapesSuccess || 0}/${(s.escapesSuccess || 0) + (s.escapesFail || 0)}) • Positional ${pct(s.posSuccess || 0, s.posAttempts || 0)} (${s.posSuccess || 0}/${s.posAttempts || 0})
                                 </div>
                                 <div style="font-size:10.5px;color:rgba(255,255,255,0.7);line-height:1.45;">
-                                    Balls potted ${s.potsMade || 0} • Avg break ${avgBreak} (${breaks.length} break${breaks.length === 1 ? '' : 's'}) • Points scored ${s.totalPoints || 0}${timingText}${excludedText}
+                                    Balls potted ${s.potsMade || 0} • Avg break ${avgBreak} (${breaks.length} break${breaks.length === 1 ? '' : 's'}) • Points scored ${s.totalPoints || 0}${escapeOppText}${timingText}${excludedText}
                                 </div>
                                 ${deleteBtn}
                             </div>`;
@@ -2698,6 +2727,13 @@
                         a.longMissed += s.longMissed || 0;
                         a.safetySuccess += s.safetySuccess || 0;
                         a.safetyFails += s.safetyFails || 0;
+                        a.restMade += s.restMade || 0;
+                        a.restMissed += s.restMissed || 0;
+                        a.escapesSuccess += s.escapesSuccess || 0;
+                        a.escapesFail += s.escapesFail || 0;
+                        a.escapesSuccessOpponentPotted += s.escapesSuccessOpponentPotted || 0;
+                        a.posSuccess += s.posSuccess || 0;
+                        a.posAttempts += s.posAttempts || 0;
                         a.shotsTaken += s.shotsTaken || 0;
                         a.shotTimeMs += s.shotTimeMs || 0;
                         a.tableTimeMs += s.tableTimeMs || 0;
@@ -2716,16 +2752,32 @@
                         const potDen = (s.potsMade || 0) + (s.potsMissed || 0);
                         const longDen = (s.longMade || 0) + (s.longMissed || 0);
                         const safeDen = (s.safetySuccess || 0) + (s.safetyFails || 0);
+                        const restDen = (s.restMade || 0) + (s.restMissed || 0);
+                        const escapeDen = (s.escapesSuccess || 0) + (s.escapesFail || 0);
                         const brks = s.breaks || [];
-                        const avgB = brks.length ? brks.reduce((x, y) => x + y.points, 0) / brks.length : 0;
+                        const breakPoints = brks.reduce((x, y) => x + (y.points || 0), 0);
+                        const avgB = brks.length ? breakPoints / brks.length : 0;
 
                         agg[p.name].matches.push({
                             label,
                             pot: potDen ? ((s.potsMade || 0) / potDen) * 100 : 0,
                             long: longDen ? ((s.longMade || 0) / longDen) * 100 : 0,
                             safety: safeDen ? ((s.safetySuccess || 0) / safeDen) * 100 : 0,
+                            rest: restDen ? ((s.restMade || 0) / restDen) * 100 : 0,
+                            escape: escapeDen ? ((s.escapesSuccess || 0) / escapeDen) * 100 : 0,
+                            positional: s.posAttempts ? ((s.posSuccess || 0) / s.posAttempts) * 100 : 0,
                             avgBreak: avgB,
-                            highBreak: matchHighBreak
+                            highBreak: matchHighBreak,
+                            // Raw counts: average form is weighted by how
+                            // many balls/attempts each match involved, not
+                            // a plain average of match percentages.
+                            potMade: s.potsMade || 0, potAtt: potDen,
+                            longMade: s.longMade || 0, longAtt: longDen,
+                            safetyMade: s.safetySuccess || 0, safetyAtt: safeDen,
+                            restMade: s.restMade || 0, restAtt: restDen,
+                            escapeMade: s.escapesSuccess || 0, escapeAtt: escapeDen,
+                            posMade: s.posSuccess || 0, posAtt: s.posAttempts || 0,
+                            breakPoints, breakCount: brks.length
                         });
                     });
                 });
@@ -2777,13 +2829,58 @@
                         : '';
                     const series = matches.map(m => ({ label: m.label, val: m[trendMetric] }));
 
-                    let badge = `<span class="trend-flat">— Baseline</span>`;
-                    if (series.length >= 2) {
-                        const diff = series[series.length - 1].val - series[series.length - 2].val;
-                        if (diff > 0.4) badge = `<span class="trend-up">▲ Improving (+${trendMetric === 'avgBreak' ? diff.toFixed(1) : Math.round(diff) + '%'})</span>`;
-                        else if (diff < -0.4) badge = `<span class="trend-down">▼ Dipping (${trendMetric === 'avgBreak' ? diff.toFixed(1) : Math.round(diff) + '%'})</span>`;
-                        else badge = `<span class="trend-flat">— Steady</span>`;
-                    }
+                    // Form vs average: latest match against the player's
+                    // weighted average form from all earlier matches. Each
+                    // average is total successes / total attempts (breaks
+                    // for avg break), so matches with more balls involved
+                    // count more — not a plain average of percentages.
+                    const latest = matches[matches.length - 1];
+                    const prior = matches.slice(0, -1);
+                    const sumPrior = (key) => prior.reduce((sum, m) => sum + (m[key] || 0), 0);
+                    const weightedAvg = (madeKey, attKey, scale) => {
+                        const att = sumPrior(attKey);
+                        return att ? (sumPrior(madeKey) / att) * scale : null;
+                    };
+                    const formDefs = [
+                        { label: 'Pot', val: latest.pot, made: latest.potMade, att: latest.potAtt, avg: weightedAvg('potMade', 'potAtt', 100), avgMade: sumPrior('potMade'), avgAtt: sumPrior('potAtt') },
+                        { label: 'Long', val: latest.long, made: latest.longMade, att: latest.longAtt, avg: weightedAvg('longMade', 'longAtt', 100), avgMade: sumPrior('longMade'), avgAtt: sumPrior('longAtt') },
+                        { label: 'Safety', val: latest.safety, made: latest.safetyMade, att: latest.safetyAtt, avg: weightedAvg('safetyMade', 'safetyAtt', 100), avgMade: sumPrior('safetyMade'), avgAtt: sumPrior('safetyAtt') },
+                        { label: 'Rest', val: latest.rest, made: latest.restMade, att: latest.restAtt, avg: weightedAvg('restMade', 'restAtt', 100), avgMade: sumPrior('restMade'), avgAtt: sumPrior('restAtt') },
+                        { label: 'Escape', val: latest.escape, made: latest.escapeMade, att: latest.escapeAtt, avg: weightedAvg('escapeMade', 'escapeAtt', 100), avgMade: sumPrior('escapeMade'), avgAtt: sumPrior('escapeAtt') },
+                        { label: 'Positional', val: latest.positional, made: latest.posMade, att: latest.posAtt, avg: weightedAvg('posMade', 'posAtt', 100), avgMade: sumPrior('posMade'), avgAtt: sumPrior('posAtt') },
+                        { label: 'Avg break', val: latest.avgBreak, made: latest.breakPoints, att: latest.breakCount, avg: weightedAvg('breakPoints', 'breakCount', 1), avgMade: sumPrior('breakPoints'), avgAtt: sumPrior('breakCount'), isBreak: true }
+                    ];
+                    const fmtFormVal = (d, v) => d.isBreak ? v.toFixed(1) : Math.round(v) + '%';
+                    const formRows = formDefs.map(d => {
+                        const latestText = d.att ? `${fmtFormVal(d, d.val)} <span style="color:rgba(255,255,255,0.55);">(${d.isBreak ? d.att + ' brk' : d.made + '/' + d.att})</span>` : '—';
+                        if (d.avg === null || !d.att) {
+                            return `<tr><td style="text-align:left;"><strong>${d.label}</strong></td><td>${latestText}</td><td>${d.avg === null ? '—' : fmtFormVal(d, d.avg)}</td><td><span class="trend-flat">—</span></td></tr>`;
+                        }
+                        const diff = d.val - d.avg;
+                        const diffText = d.isBreak
+                            ? (diff > 0 ? '+' : '') + diff.toFixed(1)
+                            : (diff > 0 ? '+' : '') + Math.round(diff) + ' pts';
+                        const diffHtml = Math.abs(diff) < 0.5
+                            ? `<span class="trend-flat">— level</span>`
+                            : diff > 0
+                                ? `<span class="trend-up">▲ ${diffText}</span>`
+                                : `<span class="trend-down">▼ ${diffText}</span>`;
+                        return `<tr><td style="text-align:left;"><strong>${d.label}</strong></td><td>${latestText}</td><td>${fmtFormVal(d, d.avg)} <span style="color:rgba(255,255,255,0.55);">(${d.isBreak ? d.avgAtt + ' brk' : d.avgMade + '/' + d.avgAtt})</span></td><td>${diffHtml}</td></tr>`;
+                    }).join('');
+                    const formHtml = `
+                        <div style="margin-top:8px;border-top:1px solid rgba(255,255,255,0.14);padding-top:7px;">
+                            <div style="font-size:10px;font-weight:900;letter-spacing:1px;color:#fde047;">LATEST MATCH vs AVERAGE FORM</div>
+                            <table class="trend-table">
+                                <thead><tr><th style="text-align:left;">Stat</th><th>Latest</th><th>Average</th><th>vs avg</th></tr></thead>
+                                <tbody>${formRows}</tbody>
+                            </table>
+                            <div style="font-size:9.5px;color:rgba(255,255,255,0.6);line-height:1.4;margin-top:3px;">Average = weighted average of all earlier matches, weighted by balls/attempts involved (breaks for avg break), so bigger matches count more.${prior.length ? '' : ' No earlier matches yet — this match sets the baseline.'}</div>
+                        </div>`;
+                    // Average line for the trend chart (selected metric).
+                    const metricAvgKeys = { pot: ['potMade', 'potAtt', 100], long: ['longMade', 'longAtt', 100], safety: ['safetyMade', 'safetyAtt', 100], avgBreak: ['breakPoints', 'breakCount', 1] };
+                    const metricAvg = metricAvgKeys[trendMetric]
+                        ? weightedAvg(metricAvgKeys[trendMetric][0], metricAvgKeys[trendMetric][1], metricAvgKeys[trendMetric][2])
+                        : null;
 
                     const rows = [...matches].reverse().slice(0, 5).map(m => `
                         <tr>
@@ -2801,11 +2898,11 @@
                                 <strong style="font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(name)}</strong>
                                 <span style="flex-shrink:0;background:rgba(253,224,71,0.16);border:1px solid rgba(253,224,71,0.55);color:#fde047;font-size:11px;font-weight:900;padding:3px 9px;border-radius:11px;">Highest break: ${s.highestBreak}</span>
                             </div>
-                            <div style="font-size:10.5px;margin-top:3px;">${badge}</div>
-                            <div style="font-size:10px;color:rgba(255,255,255,0.78);margin-top:2px;">
-                                Career: Pot ${pct(s.potsMade, s.potsMade + s.potsMissed)} • Long ${pct(s.longMade, s.longMade + s.longMissed)} • Safe ${pct(s.safetySuccess, s.safetySuccess + s.safetyFails)} • Avg break ${avgOverall}${timingText}
+                            <div style="font-size:10px;color:rgba(255,255,255,0.78);margin-top:3px;line-height:1.5;">
+                                Career average (weighted by attempts): Pot ${pct(s.potsMade, s.potsMade + s.potsMissed)} (${s.potsMade}/${s.potsMade + s.potsMissed}) • Long ${pct(s.longMade, s.longMade + s.longMissed)} (${s.longMade}/${s.longMade + s.longMissed}) • Safe ${pct(s.safetySuccess, s.safetySuccess + s.safetyFails)} (${s.safetySuccess}/${s.safetySuccess + s.safetyFails}) • Escape ${pct(s.escapesSuccess, s.escapesSuccess + s.escapesFail)} (${s.escapesSuccess}/${s.escapesSuccess + s.escapesFail})${s.escapesSuccessOpponentPotted ? `, opp. potted after ${s.escapesSuccessOpponentPotted}` : ''} • Avg break ${avgOverall} (${s.breaks.length} breaks)${timingText}
                             </div>
-                            ${buildPlayerTrendSVG(series, trendMetric)}
+                            ${formHtml}
+                            ${buildPlayerTrendSVG(series, trendMetric, metricAvg)}
                             <table class="trend-table">
                                 <thead><tr><th>Date</th><th>Pot</th><th>Long</th><th>Safe</th><th>Avg B</th><th>High Brk</th></tr></thead>
                                 <tbody>${rows}</tbody>
@@ -3163,8 +3260,9 @@
                 document.getElementById('btn-miss').addEventListener('click', recordMiss);
                 document.getElementById('btn-safe').addEventListener('click', recordSafe);
                 document.getElementById('btn-escape').addEventListener('click', () => { pauseShotClock(); openModal('modal-escape'); });
-                document.getElementById('escape-success').addEventListener('click', () => recordEscape(true));
-                document.getElementById('escape-fail').addEventListener('click', () => recordEscape(false));
+                document.getElementById('escape-success').addEventListener('click', () => recordEscape(true, false));
+                document.getElementById('escape-success-opp-pots').addEventListener('click', () => recordEscape(true, true));
+                document.getElementById('escape-fail').addEventListener('click', () => recordEscape(false, false));
 
                 document.getElementById('btn-multired').addEventListener('click', () => {
                     multiRed = multiRed >= 3 ? 1 : multiRed + 1;
@@ -3271,12 +3369,12 @@
                     a.click();
                 });
                 document.getElementById('btn-export-csv').addEventListener('click', () => {
-                    const rows = [['Match', 'Player', 'Pots Made', 'Pots Missed', 'Long Made', 'Long Missed', 'Safety Success', 'Safety Fails', 'Highest Break', 'Shots Timed', 'Avg Shot Time (s)', 'Time on Table (s)']];
+                    const rows = [['Match', 'Player', 'Pots Made', 'Pots Missed', 'Long Made', 'Long Missed', 'Safety Success', 'Safety Fails', 'Highest Break', 'Shots Timed', 'Avg Shot Time (s)', 'Time on Table (s)', 'Escapes Made', 'Escapes Failed', 'Escapes Opp Potted']];
                     matchHistory.forEach(m => {
                         (m.players || []).forEach(p => {
                             const s = p.stats || createEmptyStats();
                             const avgShotSec = s.shotsTaken ? ((s.shotTimeMs || 0) / s.shotsTaken / 1000).toFixed(1) : '';
-                            rows.push([getMatchPlayedDateISO(m) || m.startedAt || '', p.name, s.potsMade, s.potsMissed, s.longMade, s.longMissed, s.safetySuccess, s.safetyFails, s.highestBreak, s.shotsTaken || 0, avgShotSec, Math.round((s.tableTimeMs || 0) / 1000)]);
+                            rows.push([getMatchPlayedDateISO(m) || m.startedAt || '', p.name, s.potsMade, s.potsMissed, s.longMade, s.longMissed, s.safetySuccess, s.safetyFails, s.highestBreak, s.shotsTaken || 0, avgShotSec, Math.round((s.tableTimeMs || 0) / 1000), s.escapesSuccess || 0, s.escapesFail || 0, s.escapesSuccessOpponentPotted || 0]);
                         });
                     });
                     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
