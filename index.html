@@ -12,7 +12,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <title>MySnookerJourney — v4.9</title>
+    <title>MySnookerJourney — v4.10</title>
     <style>
         /* ================= RESET & SAFE FULL-HEIGHT LAYOUT ================= */
         *, *::before, *::after {
@@ -785,6 +785,54 @@
             padding: 4px 6px;
             color-scheme: dark;
         }
+        /* Review list rows: one tappable row per match / player; the full
+           stats live on the detail view behind the row. */
+        .review-row-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            text-align: left;
+            background: rgba(0,0,0,0.34);
+            border: 1px solid rgba(255,255,255,0.16);
+            border-radius: 10px;
+            padding: 12px;
+            color: #ffffff;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .review-row-btn:active { background: rgba(255,255,255,0.14); }
+        .review-row-main {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .review-row-date {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            color: #fde047;
+        }
+        .review-row-score {
+            font-size: 14px;
+            font-weight: 900;
+            overflow-wrap: anywhere;
+        }
+        .review-row-name {
+            font-size: 15px;
+            font-weight: 900;
+            overflow-wrap: anywhere;
+        }
+        .review-row-chevron {
+            flex-shrink: 0;
+            font-size: 22px;
+            line-height: 1;
+            color: rgba(255,255,255,0.65);
+        }
+        .review-back-btn { align-self: flex-start; }
         .turn-order-choice {
             padding: 11px 8px;
             font-size: 13px;
@@ -940,7 +988,7 @@
             <button id="home-settings" class="metallic-btn">settings</button>
             <button id="home-instructions" class="metallic-btn">instructions</button>
             <div class="home-footer-note">
-                Offline-ready • Local storage autosave • v4.9
+                Offline-ready • Local storage autosave • v4.10
             </div>
         </section>
 
@@ -1267,7 +1315,7 @@
         <div id="modal-review-matches" class="modal-backdrop hidden">
             <div class="modal-box">
                 <div class="modal-title">
-                    <span>Review Matches</span>
+                    <span id="review-matches-title">Review Matches</span>
                     <button class="modal-close" data-close="modal-review-matches">&times;</button>
                 </div>
                 <div id="review-matches-list" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -1278,10 +1326,10 @@
         <div id="modal-review-players" class="modal-backdrop hidden">
             <div class="modal-box">
                 <div class="modal-title">
-                    <span>Review Players &amp; Trends</span>
+                    <span id="review-players-title">Review Players &amp; Trends</span>
                     <button class="modal-close" data-close="modal-review-players">&times;</button>
                 </div>
-                <div class="filter-row">
+                <div class="filter-row hidden" id="review-players-filters">
                     <button class="filter-chip trend-metric-btn active" data-metric="pot">Pot %</button>
                     <button class="filter-chip trend-metric-btn" data-metric="long">Long %</button>
                     <button class="filter-chip trend-metric-btn" data-metric="safety">Safety %</button>
@@ -1332,8 +1380,8 @@
                     <li><strong>Rest Pots:</strong> Tap <strong>REST</strong> before a pot attempt with the rest, then tap the ball or Miss as usual. Rest pot success rate is shown in Review Matches.</li>
                     <li><strong>Frame Score:</strong> The frames won by each player are shown in the big FRAME SCORE banner above the score cards.</li>
                     <li><strong>End Match:</strong> When you end a match and save it to history, you can set the date played and choose which players' records count towards Review Players &amp; Trends. Unticked players still appear in Review Matches.</li>
-                    <li><strong>Review Matches:</strong> Each saved match shows the frame score for every frame (with balls potted), and every player's stats for that match — pot, long pot, rest, safety, escape and positional percentages, balls potted, highest and average break, points scored, and shot timing if it was on. You can edit the date played there, delete a player's record from a match, or delete the whole match.</li>
-                    <li><strong>Review Players &amp; Trends:</strong> Trends are calculated in date-played order. You can delete a player's saved records from their card there.</li>
+                    <li><strong>Review Matches:</strong> The list shows only the date played and the match score. Tap a match to see the frame score for every frame (with balls potted) and every player's stats for that match — pot, long pot, rest, safety, escape and positional percentages, balls potted, highest and average break, points scored, and shot timing if it was on. On that page you can also edit the date played, delete a player's record from the match, or delete the whole match.</li>
+                    <li><strong>Review Players &amp; Trends:</strong> The list shows player names only. Tap a player to see their career stats and trends (calculated in date-played order), and to delete their saved records.</li>
                     <li><strong>Shot Timing:</strong> Tick the timing option at match setup to track average shot time and time on table per player (Stats tab and Review Players). The clock pauses while popups are open and while you're on the home screen.</li>
                     <li><strong>Undo:</strong> Tap <strong>Back</strong> to revert the last action cleanly.</li>
                 </ul>
@@ -1419,6 +1467,10 @@
             let foulAttempt = 'pot'; // safety | pot | long | escape
             let breaksFilter = 'ALL';
             let trendMetric = 'pot';
+            // Review navigation: null = list view; otherwise the match index
+            // / player name whose detail view is open.
+            let reviewMatchDetailIdx = null;
+            let reviewPlayerDetailName = null;
             let toastTimer = null;
             // Foul currently being recorded: 'normal' or 'escape', and for an
             // escape foul, who laid the snooker (if known).
@@ -1618,6 +1670,12 @@
             function closeModal(id) {
                 const el = document.getElementById(id);
                 if (el) el.classList.add('hidden');
+            }
+
+            // Detail views start at the top, not wherever the list was scrolled to.
+            function scrollReviewToTop(listEl) {
+                const box = listEl && listEl.closest ? listEl.closest('.modal-box') : null;
+                if (box) box.scrollTop = 0;
             }
 
             /* ================= MATCH LOGIC ================= */
@@ -2469,15 +2527,47 @@
 
             function renderReviewMatches() {
                 const el = document.getElementById('review-matches-list');
+                const titleEl = document.getElementById('review-matches-title');
+                if (reviewMatchDetailIdx !== null && !matchHistory[reviewMatchDetailIdx]) {
+                    reviewMatchDetailIdx = null;
+                }
+                if (titleEl) titleEl.textContent = reviewMatchDetailIdx === null ? 'Review Matches' : 'Match Details';
                 if (!matchHistory.length) {
                     el.innerHTML = `<div style="font-size:12px;text-align:center;color:rgba(255,255,255,0.65);padding:10px;">No saved matches yet.</div>`;
                     return;
                 }
-                // Newest played date first; original order breaks ties.
-                const entries = matchHistory
-                    .map((m, idx) => ({ m, idx }))
-                    .sort((a, b) => (getMatchDateValue(b.m) - getMatchDateValue(a.m)) || (a.idx - b.idx));
-                el.innerHTML = entries.map(({ m, idx: matchIdx }) => {
+                // List view: date played and match score only. Tapping a row
+                // opens that match's full summary stats (detail view below).
+                if (reviewMatchDetailIdx === null) {
+                    // Newest played date first; original order breaks ties.
+                    const listEntries = matchHistory
+                        .map((m, idx) => ({ m, idx }))
+                        .sort((a, b) => (getMatchDateValue(b.m) - getMatchDateValue(a.m)) || (a.idx - b.idx));
+                    el.innerHTML = listEntries.map(({ m, idx }) => {
+                        const playedISO = getMatchPlayedDateISO(m);
+                        const dateText = playedISO ? formatPlayedDate(playedISO) : 'Date not recorded';
+                        return `
+                        <button class="review-row-btn review-match-row" data-match-idx="${idx}">
+                            <span class="review-row-main">
+                                <span class="review-row-date">${escHtml(dateText)}</span>
+                                <span class="review-row-score">${escHtml((m && m.summary) || 'Match')}</span>
+                            </span>
+                            <span class="review-row-chevron">›</span>
+                        </button>`;
+                    }).join('');
+                    el.querySelectorAll('.review-match-row').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            reviewMatchDetailIdx = parseInt(btn.dataset.matchIdx, 10);
+                            renderReviewMatches();
+                            scrollReviewToTop(el);
+                        });
+                    });
+                    return;
+                }
+                // Detail view: the one selected match, with all its stats.
+                const entries = [{ m: matchHistory[reviewMatchDetailIdx], idx: reviewMatchDetailIdx }];
+                el.innerHTML = `<button class="btn-secondary review-back-btn" id="review-matches-back">‹ All matches</button>`
+                    + entries.map(({ m, idx: matchIdx }) => {
                     const players = (m && Array.isArray(m.players)) ? m.players : [];
                     const playedISO = getMatchPlayedDateISO(m);
                     const rawFrames = (m && Array.isArray(m.frameScores) && m.frameScores.length)
@@ -2542,6 +2632,11 @@
                         </div>`;
                 }).join('');
 
+                document.getElementById('review-matches-back').addEventListener('click', () => {
+                    reviewMatchDetailIdx = null;
+                    renderReviewMatches();
+                    scrollReviewToTop(el);
+                });
                 el.querySelectorAll('.match-date-input').forEach(inp => {
                     inp.addEventListener('change', () => {
                         const match = matchHistory[parseInt(inp.dataset.matchIdx, 10)];
@@ -2637,12 +2732,42 @@
 
                 const names = Object.keys(agg);
                 const listEl = document.getElementById('review-players-list');
+                const titleEl = document.getElementById('review-players-title');
+                const filtersEl = document.getElementById('review-players-filters');
+                if (reviewPlayerDetailName !== null && !agg[reviewPlayerDetailName]) {
+                    reviewPlayerDetailName = null;
+                }
+                if (titleEl) titleEl.textContent = reviewPlayerDetailName === null ? 'Review Players & Trends' : 'Player Details';
+                // Trend metric pills belong to the detail view, not the name list.
+                if (filtersEl) filtersEl.classList.toggle('hidden', reviewPlayerDetailName === null);
                 if (names.length === 0) {
                     listEl.innerHTML = `<div style="font-size:12px;color:rgba(255,255,255,0.65);text-align:center;padding:12px;">Play a match to see career stats and trend charts.</div>`;
                     return;
                 }
 
-                listEl.innerHTML = names.map(name => {
+                // List view: player names only. Tapping a name opens that
+                // player's career stats and trends (detail view below).
+                if (reviewPlayerDetailName === null) {
+                    listEl.innerHTML = names.map(name => `
+                        <button class="review-row-btn review-player-row" data-name="${encodeURIComponent(name)}">
+                            <span class="review-row-main">
+                                <span class="review-row-name">${escHtml(name)}</span>
+                            </span>
+                            <span class="review-row-chevron">›</span>
+                        </button>`).join('');
+                    listEl.querySelectorAll('.review-player-row').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            reviewPlayerDetailName = decodeURIComponent(btn.dataset.name || '');
+                            renderReviewPlayers();
+                            scrollReviewToTop(listEl);
+                        });
+                    });
+                    return;
+                }
+
+                // Detail view: the one selected player, with stats and trends.
+                listEl.innerHTML = `<button class="btn-secondary review-back-btn" id="review-players-back">‹ All players</button>`
+                    + [reviewPlayerDetailName].map(name => {
                     const { total: s, matches } = agg[name];
                     const avgOverall = s.breaks.length
                         ? (s.breaks.reduce((x, y) => x + y.points, 0) / s.breaks.length).toFixed(1)
@@ -2690,6 +2815,11 @@
                             </div>
                         </div>`;
                 }).join('');
+                document.getElementById('review-players-back').addEventListener('click', () => {
+                    reviewPlayerDetailName = null;
+                    renderReviewPlayers();
+                    scrollReviewToTop(listEl);
+                });
                 listEl.querySelectorAll('.delete-player-record').forEach(btn => {
                     btn.addEventListener('click', () => {
                         const name = decodeURIComponent(btn.dataset.name || '');
@@ -2762,10 +2892,12 @@
                     if (activeMatch) showAppScreen();
                 });
                 document.getElementById('home-review-matches').addEventListener('click', () => {
+                    reviewMatchDetailIdx = null;
                     renderReviewMatches();
                     openModal('modal-review-matches');
                 });
                 document.getElementById('home-review-players').addEventListener('click', () => {
+                    reviewPlayerDetailName = null;
                     renderReviewPlayers();
                     openModal('modal-review-players');
                 });
@@ -3053,12 +3185,14 @@
                     if (!del) return;
                     if (del.type === 'match') {
                         matchHistory.splice(del.matchIdx, 1);
+                        reviewMatchDetailIdx = null;
                         showToast('Match deleted.', '#991b1b');
                     } else if (del.type === 'playerMatch') {
                         const match = matchHistory[del.matchIdx];
                         if (match && Array.isArray(match.players)) match.players.splice(del.playerIdx, 1);
                         showToast('Player record deleted from match.', '#991b1b');
                     } else if (del.type === 'playerAll') {
+                        reviewPlayerDetailName = null;
                         matchHistory.forEach(match => {
                             if (match && Array.isArray(match.players)) {
                                 match.players = match.players.filter(player => !player || player.name !== del.name);
@@ -3160,6 +3294,8 @@
                         try {
                             const parsed = JSON.parse(String(reader.result));
                             if (Array.isArray(parsed.matchHistory)) matchHistory = parsed.matchHistory;
+                            reviewMatchDetailIdx = null;
+                            reviewPlayerDetailName = null;
                             if (parsed.activeMatch) activeMatch = parsed.activeMatch;
                             discardShotClock();
                             saveHistory();
@@ -3177,6 +3313,8 @@
                     discardShotClock();
                     activeMatch = null;
                     matchHistory = [];
+                    reviewMatchDetailIdx = null;
+                    reviewPlayerDetailName = null;
                     safeRemoveItem(KEY_ACTIVE);
                     safeRemoveItem(KEY_HISTORY);
                     closeModal('modal-settings');
