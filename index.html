@@ -12,7 +12,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <title>MySnookerJourney — v4.11</title>
+    <title>MySnookerJourney — v4.12</title>
     <style>
         /* ================= RESET & SAFE FULL-HEIGHT LAYOUT ================= */
         *, *::before, *::after {
@@ -420,10 +420,56 @@
         }
         .action-row {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.08fr) minmax(0, 0.82fr) minmax(0, 1.08fr) minmax(0, 1.08fr);
+            grid-template-columns: repeat(6, minmax(0, 1fr));
             gap: 4px;
             align-items: stretch;
         }
+        .action-row > * { height: clamp(34px, 5dvh, 40px); }
+        .act-btn:disabled { opacity: 0.4; cursor: default; }
+        /* Full-width phase bar: Break Off at frame start, Switch Player after. */
+        .phase-btn {
+            width: 100%;
+            height: clamp(38px, 5.6dvh, 44px);
+            border-radius: 9px;
+            border: 2px solid rgba(255,255,255,0.65);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: inherit;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.4), inset 0 2px 3px rgba(255,255,255,0.4);
+        }
+        .phase-btn:active { transform: scale(0.985); }
+        .phase-btn-breakoff {
+            background: linear-gradient(180deg, #f3f4f6 0%, #9ca3af 100%);
+            color: #111827;
+        }
+        .phase-btn-switch {
+            background: linear-gradient(180deg, #38bdf8 0%, #0369a1 100%);
+            color: #ffffff;
+        }
+        .phase-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 6px;
+            align-items: stretch;
+        }
+        .simple-multired-btn {
+            height: clamp(38px, 5.6dvh, 44px);
+            border-radius: 9px;
+            border: 2px solid rgba(255,255,255,0.65);
+            background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.4), inset 0 2px 3px rgba(255,255,255,0.35);
+        }
+        .simple-multired-btn:active { transform: scale(0.95); }
+        .phase-action-label { font-size: 14px; font-weight: 900; letter-spacing: 0.3px; }
+        .phase-action-sub { font-size: 10px; font-weight: 800; opacity: 0.75; }
         .act-btn {
             border-radius: 7px;
             border: 1.5px solid rgba(255,255,255,0.5);
@@ -475,13 +521,14 @@
 
         .ball-grid-pad {
             display: grid;
-            grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 6px;
         }
         .pad-btn {
-            /* Scales with visible height so the keypad + bottom nav always fit,
-               from small Android/SE screens up to Pro Max. */
-            height: clamp(42px, 6.4dvh, 54px);
+            /* Every ball button (and Foul) is exactly the same size.
+               Scales with visible height so keypad + bottom nav always fit. */
+            height: clamp(42px, 6dvh, 52px);
+            width: 100%;
             min-width: 0;
             border-radius: 10px;
             border: 2px solid #ffffff;
@@ -499,15 +546,6 @@
             border-color: #ffe600;
             box-shadow: 0 0 12px rgba(255, 230, 0, 0.75), inset 0 2px 3px rgba(255,255,255,0.5);
         }
-        .btn-breakoff {
-            background: linear-gradient(180deg, #e5e7eb 0%, #9ca3af 100%);
-            color: #111827;
-            font-size: 12px;
-            font-weight: 900;
-            flex-direction: column;
-            gap: 2px;
-        }
-        .pad-btn-black { height: clamp(34px, 4.8dvh, 42px); }
         .btn-foul {
             background: linear-gradient(180deg, #f9fafb 0%, #d1d5db 100%);
             color: #111827;
@@ -748,6 +786,27 @@
             display: grid;
             gap: 6px;
         }
+        .howto-cat {
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: #fde047;
+            margin: 8px 0 2px 0;
+            padding-bottom: 3px;
+            border-bottom: 1px solid rgba(253,224,71,0.35);
+        }
+        .howto-cat:first-of-type { margin-top: 0; }
+        .howto-list {
+            font-size: 12px;
+            margin: 0;
+            padding-left: 18px;
+            line-height: 1.5;
+            color: rgba(255,255,255,0.9);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
         .seg-btn {
             padding: 8px 6px;
             border-radius: 7px;
@@ -964,8 +1023,9 @@
             .scoreboard[data-players="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
             .scoreboard[data-players="4"] .player-name { font-size: 10.5px; }
             .player-score { font-size: 18px; }
-            .pad-btn { height: 40px; }
-            .pad-btn-black { height: 32px; }
+            .pad-btn { height: 38px; }
+            .phase-btn, .simple-multired-btn { height: 34px; }
+            .action-row > * { height: 30px; }
         }
     </style>
 </head>
@@ -988,7 +1048,7 @@
             <button id="home-settings" class="metallic-btn">settings</button>
             <button id="home-instructions" class="metallic-btn">instructions</button>
             <div class="home-footer-note">
-                Offline-ready • Local storage autosave • v4.11
+                Offline-ready • Local storage autosave • v4.12
             </div>
         </section>
 
@@ -1045,8 +1105,8 @@
                     <div id="match-frame-log"></div>
                 </div>
 
-                <div class="keypad">
-                    <div class="action-row">
+                <div class="keypad" id="keypad">
+                    <div class="action-row" id="pro-action-row">
                         <button id="btn-miss" class="act-btn btn-miss">Miss</button>
                         <button id="btn-safe" class="act-btn btn-safe">Safe</button>
                         <button id="btn-escape" class="act-btn btn-escape">Escape</button>
@@ -1058,22 +1118,22 @@
                             <span class="long-pill">REST</span>
                         </div>
                     </div>
-                    <div class="ball-grid-pad">
-                        <button id="btn-breakoff" class="pad-btn btn-breakoff">
-                            <span>break off</span>
-                            <span style="font-size:9px;opacity:0.75;">▲ 15 REDS</span>
+                    <div class="phase-row" id="phase-row">
+                        <button id="btn-multired-simple" class="simple-multired-btn hidden">x1 R</button>
+                        <button id="btn-phase-action" class="phase-btn phase-btn-breakoff">
+                            <span class="phase-action-label" id="phase-action-label">Break Off</span>
+                            <span class="phase-action-sub" id="phase-action-sub">▲ 15 REDS</span>
                         </button>
+                    </div>
+                    <div class="ball-grid-pad">
                         <button class="pad-btn ball-red" data-ball="R"><span class="ball-val">1</span></button>
                         <button class="pad-btn ball-yellow" data-ball="Y"><span class="ball-val">2</span></button>
                         <button class="pad-btn ball-green" data-ball="G"><span class="ball-val">3</span></button>
-
-                        <button id="btn-foul" class="pad-btn btn-foul">foul</button>
                         <button class="pad-btn ball-brown" data-ball="BR"><span class="ball-val">4</span></button>
                         <button class="pad-btn ball-blue" data-ball="BL"><span class="ball-val">5</span></button>
                         <button class="pad-btn ball-pink" data-ball="P"><span class="ball-val">6</span></button>
-                    </div>
-                    <div style="display:grid;grid-template-columns:minmax(0,1fr);margin-top:-1px;">
-                        <button class="pad-btn pad-btn-black ball-black" data-ball="BK"><span class="ball-val">7</span></button>
+                        <button class="pad-btn ball-black" data-ball="BK"><span class="ball-val">7</span></button>
+                        <button id="btn-foul" class="pad-btn btn-foul">Foul</button>
                     </div>
                 </div>
             </section>
@@ -1132,15 +1192,16 @@
                         <div style="font-size:10px;color:#d9f99d;margin-top:4px;">Team A: P1 &amp; P3 vs Team B: P2 &amp; P4</div>
                     </div>
                 </div>
+                <div id="setup-mode-note" style="font-size:11.5px;font-weight:800;color:#fde047;background:rgba(0,0,0,0.3);border:1px solid rgba(253,224,71,0.45);border-radius:8px;padding:7px 9px;"></div>
                 <div class="setup-hint"><strong>Head start:</strong> points a player starts <em>every frame</em> with. Leave at 0 for none; use a negative number to give points away.</div>
                 <div id="setup-names" style="display:flex;flex-direction:column;gap:6px;"></div>
-                <label class="setup-check">
+                <label class="setup-check" id="setup-escape-check">
                     <input type="checkbox" id="setup-escape-foul-snookerer" checked>
                     <span>Failed-escape foul points go only to the player who laid the snooker
                         <span class="setup-check-sub">Unchecked: everyone else gets the points instead. Normal fouls always give points to everyone else in 3/4-player games; in 2v2 teams the opposing team gets them.</span>
                     </span>
                 </label>
-                <label class="setup-check">
+                <label class="setup-check" id="setup-timing-check">
                     <input type="checkbox" id="setup-timing">
                     <span>Calculate average shot time &amp; time on table
                         <span class="setup-check-sub">Shows a live shot clock during the match; results appear in Stats and Review Players.</span>
@@ -1226,7 +1287,7 @@
                     <button class="modal-close" data-close="modal-foul">&times;</button>
                 </div>
                 <div id="foul-context" class="hidden" style="font-size:12px;font-weight:800;color:#fca5a5;background:rgba(220,38,38,0.16);border:1px solid rgba(252,165,165,0.5);border-radius:8px;padding:7px 9px;"></div>
-                <div>
+                <div id="foul-attempt-wrap">
                     <label class="form-label">Attempting</label>
                     <div class="seg-row" style="grid-template-columns:repeat(2,1fr);">
                         <button class="seg-btn foul-attempt-btn" data-attempt="safety">Safety</button>
@@ -1348,6 +1409,14 @@
                     <span>Settings &amp; Backups</span>
                     <button class="modal-close" data-close="modal-settings">&times;</button>
                 </div>
+                <div>
+                    <label class="form-label">Match Mode</label>
+                    <div class="seg-row" style="grid-template-columns:repeat(2,1fr);">
+                        <button class="seg-btn app-mode-btn" data-mode="professional">Professional</button>
+                        <button class="seg-btn app-mode-btn" data-mode="simple">Simple</button>
+                    </div>
+                    <div id="settings-mode-note" style="font-size:11px;color:rgba(255,255,255,0.8);line-height:1.45;margin-top:5px;"></div>
+                </div>
                 <p style="font-size:11.5px;margin:0;color:rgba(255,255,255,0.85);">
                     All data stays privately in your device's browser storage. Export a JSON backup anytime before updating.
                 </p>
@@ -1368,25 +1437,46 @@
                     <span>How to Use</span>
                     <button class="modal-close" data-close="modal-instructions">&times;</button>
                 </div>
-                <ul style="font-size:12px;margin:0;padding-left:18px;line-height:1.5;color:rgba(255,255,255,0.9);">
-                    <li><strong>Ball-On Validation:</strong> Warns if you tap a colour when a red is on.</li>
-                    <li><strong>Multi-Red Pots:</strong> Tap <code>x1 R</code> to toggle <code>x2 R</code> or <code>x3 R</code> before tapping Red.</li>
-                    <li><strong>Automatic Safety %:</strong> Tapping <strong>Safe</strong> passes the turn. If the opponent fails to pot, your safety is automatically counted as a <strong>Success</strong>.</li>
-                    <li><strong>Long Pots:</strong> Toggle <strong>LONG</strong> before tapping a ball or Miss.</li>
-                    <li><strong>Teams (2v2):</strong> Select 4 players &rarr; <strong>2v2 Teams</strong> &rarr; choose <em>Alternate Shots</em> or <em>Keep Break</em>.</li>
-                    <li><strong>Attacking Order (3/4 players):</strong> Tap the breaker, tap <strong>Break Off</strong>, then tap the other players in the order they will play that frame. The app follows that rotation until the next frame.</li>
-                    <li><strong>Head Starts:</strong> When starting a match, give any player head-start points — they begin every frame with that score.</li>
-                    <li><strong>Snooker Escapes:</strong> Tap <strong>Escape</strong> after a snooker. A failed escape takes you straight to the <strong>Record Foul</strong> popup. If the player escapes but leaves a pot on and the opponent pots it, choose <strong>Success — but opponent pots</strong>: it still counts as a successful escape, flagged separately in the stats, and you record the opponent's pot as normal.</li>
-                    <li><strong>Foul Points:</strong> Normal fouls give points to everyone else in 3/4-player games (opposing team in 2v2). For failed escapes, choose at match setup whether points go only to the player who laid the snooker, or to everyone else.</li>
-                    <li><strong>Foul Attempts:</strong> In the Record Foul popup, select what the player was attempting — safety, pot, long pot or snooker escape — and the foul counts against that stat (failed safety / missed pot / missed long pot / failed escape).</li>
-                    <li><strong>Rest Pots:</strong> Tap <strong>REST</strong> before a pot attempt with the rest, then tap the ball or Miss as usual. Rest pot success rate is shown in Review Matches.</li>
-                    <li><strong>Frame Score:</strong> The frames won by each player are shown in the big FRAME SCORE banner above the score cards.</li>
-                    <li><strong>End Match:</strong> When you end a match and save it to history, you can set the date played and choose which players' records count towards Review Players &amp; Trends. Unticked players still appear in Review Matches.</li>
-                    <li><strong>Review Matches:</strong> The list shows only the date played and the match score. Tap a match to see the frame score for every frame (with balls potted) and every player's stats for that match — pot, long pot, rest, safety, escape and positional percentages, balls potted, highest and average break, points scored, and shot timing if it was on. On that page you can also edit the date played, delete a player's record from the match, or delete the whole match.</li>
-                    <li><strong>Review Players &amp; Trends:</strong> The list shows player names only. Tap a player to see their career averages and trends (calculated in date-played order), and to delete their saved records. Averages are weighted by the number of balls/attempts involved, so bigger matches count more; the form table compares the latest match against that weighted average form from earlier matches.</li>
-                    <li><strong>Shot Timing:</strong> Tick the timing option at match setup to track average shot time and time on table per player (Stats tab and Review Players). The clock pauses while popups are open and while you're on the home screen.</li>
-                    <li><strong>Undo:</strong> Tap <strong>Back</strong> to revert the last action cleanly.</li>
-                </ul>
+                <div>
+                    <div class="howto-cat">Modes &amp; Setup</div>
+                    <ul class="howto-list">
+                        <li><strong>Modes (Settings):</strong> <strong>Professional</strong> records every stat (pot/long/rest/safety/escape/positional, timing). <strong>Simple</strong> records only breaks and fouls: tap the balls potted, <strong>Foul</strong> for fouls, and <strong>Switch Player</strong> to pass the turn. The mode applies to the next new match; a match in progress keeps its mode.</li>
+                        <li><strong>Head Starts:</strong> When starting a match, give any player head-start points — they begin every frame with that score.</li>
+                        <li><strong>Teams (2v2):</strong> Select 4 players &rarr; <strong>2v2 Teams</strong> &rarr; choose <em>Alternate Shots</em> or <em>Keep Break</em>.</li>
+                        <li><strong>Shot Timing (Professional):</strong> Tick the timing option at match setup to track average shot time and time on table per player (Stats tab and Review Players). The clock pauses while popups are open and while you're on the home screen.</li>
+                    </ul>
+                    <div class="howto-cat">Starting a Frame</div>
+                    <ul class="howto-list">
+                        <li><strong>Break Off:</strong> Tap <strong>Break Off</strong> to start the frame. In <strong>Professional</strong> the button then disappears; in <strong>Simple</strong> it becomes <strong>Switch Player</strong>. If the breaker pots a red on the break, just tap <strong>Red</strong> instead; if they foul on the break, tap <strong>Foul</strong>. Both are recorded as the break-off shot.</li>
+                        <li><strong>Choosing the Breaker:</strong> Before break-off, tap a player's score card to make them the breaker.</li>
+                        <li><strong>Attacking Order (3/4 players):</strong> After break-off, tap the other players in the order they will play that frame. The app follows that rotation until the next frame. If the breaker pots a red on the break, you choose the order when that break ends.</li>
+                        <li><strong>Frame Score:</strong> The frames won by each player are shown in the big FRAME SCORE banner above the score cards.</li>
+                    </ul>
+                    <div class="howto-cat">Recording Shots</div>
+                    <ul class="howto-list">
+                        <li><strong>Balls:</strong> Tap the ball potted. The glowing buttons show the ball on; tapping a colour when a red is on warns you first.</li>
+                        <li><strong>Multi-Red Pots:</strong> Tap <code>x1 R</code> to toggle <code>x2 R</code> or <code>x3 R</code> before tapping Red. In Simple mode the button sits to the left of Switch Player.</li>
+                        <li><strong>Miss / Safe / Escape (Professional):</strong> Tap after the shot to record it and pass the turn.</li>
+                        <li><strong>Automatic Safety % (Professional):</strong> Tapping <strong>Safe</strong> passes the turn. If the opponent fails to pot, your safety is automatically counted as a <strong>Success</strong>.</li>
+                        <li><strong>Long Pots (Professional):</strong> Toggle <strong>LONG</strong> before tapping a ball or Miss.</li>
+                        <li><strong>Rest Pots (Professional):</strong> Tap <strong>REST</strong> before a pot attempt with the rest, then tap the ball or Miss as usual. Rest pot success rate is shown in Review Matches.</li>
+                        <li><strong>Undo:</strong> Tap <strong>Back</strong> to revert the last action cleanly.</li>
+                    </ul>
+                    <div class="howto-cat">Fouls &amp; Escapes</div>
+                    <ul class="howto-list">
+                        <li><strong>Recording a Foul:</strong> Tap <strong>Foul</strong>, set the penalty points and next action, then confirm. Reds potted in the foul and a free ball can be set in the same popup.</li>
+                        <li><strong>Foul Points:</strong> Normal fouls give points to everyone else in 3/4-player games (opposing team in 2v2). For failed escapes, choose at match setup whether points go only to the player who laid the snooker, or to everyone else.</li>
+                        <li><strong>Foul Attempts (Professional):</strong> In the Record Foul popup, select what the player was attempting — safety, pot, long pot or snooker escape — and the foul counts against that stat (failed safety / missed pot / missed long pot / failed escape).</li>
+                        <li><strong>Snooker Escapes (Professional):</strong> Tap <strong>Escape</strong> after a snooker. A failed escape takes you straight to the <strong>Record Foul</strong> popup. If the player escapes but leaves a pot on and the opponent pots it, choose <strong>Success — but opponent pots</strong>: it still counts as a successful escape, flagged separately in the stats, and you record the opponent's pot as normal.</li>
+                    </ul>
+                    <div class="howto-cat">Ending &amp; Reviewing</div>
+                    <ul class="howto-list">
+                        <li><strong>End Match:</strong> When you end a match and save it to history, you can set the date played and choose which players' records count towards Review Players &amp; Trends. Unticked players still appear in Review Matches.</li>
+                        <li><strong>Review Matches:</strong> The list shows only the date played and the match score. Tap a match to see the frame score for every frame (with balls potted) and every player's stats for that match. On that page you can also edit the date played, delete a player's record from the match, or delete the whole match.</li>
+                        <li><strong>Review Players &amp; Trends:</strong> The list shows player names only. Tap a player to see their career averages and trends (calculated in date-played order), and to delete their saved records. Averages are weighted by the number of balls/attempts involved, so bigger matches count more; the form table compares the latest match against that weighted average form from earlier matches. Simple-mode matches contribute breaks and fouls only.</li>
+                        <li><strong>Backups (Settings):</strong> Export a JSON backup of all data, or stats as CSV, anytime before updating.</li>
+                    </ul>
+                </div>
             </div>
         </div>
     </div>
@@ -1478,6 +1568,10 @@
             // escape foul, who laid the snooker (if known).
             let pendingFoulSource = 'normal';
             let pendingSnookererIdx = null;
+            let pendingFoulOnBreakOff = false;
+            // Match mode chosen in Settings; applies to the next new match.
+            // A match in progress keeps the mode it started with.
+            let appMode = 'professional';
             // Attacking-order picker state (after a break-off in 3/4-player
             // individual games).
             let pendingOrderBreakerIdx = null;
@@ -1502,6 +1596,8 @@
                     posSuccess: 0,
                     posAttempts: 0,
                     totalPoints: 0,
+                    ballsPotted: 0,
+                    foulsCommitted: 0,
                     highestBreak: 0,
                     breaks: [],
                     shotsTaken: 0,
@@ -1763,7 +1859,9 @@
                 pendingOrderBreakerIdx = null;
                 pendingOrderSelection = [];
                 closeModal('modal-turn-order');
+                const keepFreeBall = !!m.freeBallActive;
                 switchTurnTo(order[1 % order.length]);
+                m.freeBallActive = keepFreeBall;
                 saveActive();
                 renderAll();
             }
@@ -1870,6 +1968,112 @@
                 startShotClock();
             }
 
+            /* ================= MODES & FRAME PHASE ================= */
+            function getMatchMode(m) {
+                return (m && m.mode === 'simple') ? 'simple' : 'professional';
+            }
+            function isSimpleMatch(m) {
+                return getMatchMode(m) === 'simple';
+            }
+            // True until the frame's break-off shot is recorded (Break Off
+            // button, a red potted on the break, or a foul on the break).
+            // Older saved matches have no flag: infer from frame activity.
+            function isAwaitingBreakOff(m) {
+                if (!m) return false;
+                if (typeof m.hasBrokenOff === 'boolean') return !m.hasBrokenOff;
+                const played = (m.frameLog || []).some(e => e && e.text && !e.text.startsWith('Head start:'))
+                    || m.redsRemaining < 15
+                    || (m.players || []).some(x => x.score !== (x.headstart || 0));
+                return !played;
+            }
+            // Pass the turn, first collecting the attacking order if the
+            // breaker potted/fouled on the break in a 3/4-player game and
+            // the order has not been chosen yet.
+            function passTurnTo(nextIdx) {
+                const m = activeMatch;
+                if (m && !m.isTeamMode && m.players.length > 2 && !m.turnOrderSetForFrame
+                        && m.pendingAttackingOrderBreakerIdx !== null
+                        && m.pendingAttackingOrderBreakerIdx !== undefined) {
+                    const breakerIdx = m.pendingAttackingOrderBreakerIdx;
+                    m.pendingAttackingOrderBreakerIdx = null;
+                    saveActive();
+                    renderAll();
+                    openTurnOrderModal(breakerIdx);
+                    return;
+                }
+                switchTurnTo(nextIdx);
+            }
+            function recordBreakOff() {
+                const m = activeMatch;
+                if (!m || !isAwaitingBreakOff(m)) return;
+                pushUndo();
+                endShotClock(m.activePlayerIdx);
+                restActive = false;
+                longActive = false;
+                multiRed = 1;
+                m.hasBrokenOff = true;
+                addLog(`${m.players[m.activePlayerIdx].name} broke off`);
+                if (!m.isTeamMode && m.players.length > 2) {
+                    saveActive();
+                    renderAll();
+                    openTurnOrderModal(m.activePlayerIdx);
+                } else {
+                    switchTurnTo(getNextPlayerIdx(m));
+                    saveActive();
+                    renderAll();
+                }
+            }
+            // Manual turn switch (Simple mode's phase bar after break-off).
+            // Professional mode has no Switch Player: its Break Off bar
+            // simply disappears after the frame's first action. Ends the
+            // current break and passes play on without recording a miss,
+            // safety or any other attempt stat.
+            function recordSwitchPlayer() {
+                const m = activeMatch;
+                if (!m || !isSimpleMatch(m) || isAwaitingBreakOff(m)) return;
+                pushUndo();
+                closeTableTime(m.activePlayerIdx);
+                const from = m.players[m.activePlayerIdx];
+                finalizeBreak();
+                addLog(`${from.name} switched player`);
+                longActive = false;
+                restActive = false;
+                multiRed = 1;
+                passTurnTo(getNextPlayerIdx(m));
+                saveActive();
+                renderAll();
+            }
+            function saveSetupPrefs(patch) {
+                const prefs = safeGetItem(KEY_SETUP_PREFS, {});
+                safeSetItem(KEY_SETUP_PREFS, Object.assign({}, prefs, patch));
+            }
+            function updateSettingsModeUI() {
+                document.querySelectorAll('.app-mode-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.mode === appMode);
+                });
+                const note = document.getElementById('settings-mode-note');
+                if (!note) return;
+                const base = appMode === 'simple'
+                    ? 'Simple: only breaks and fouls are recorded. Tap balls potted, Foul, and Switch Player — no pot/safety/escape stats.'
+                    : 'Professional: every stat is recorded — pot, long, rest, safety, escape, positional and timing.';
+                const activeNote = activeMatch && getMatchMode(activeMatch) !== appMode
+                    ? ` Your match in progress stays in ${getMatchMode(activeMatch)} mode; this applies to the next new match.`
+                    : ' Applies to the next new match.';
+                note.textContent = base + activeNote;
+            }
+            function updateSetupModeUI() {
+                const note = document.getElementById('setup-mode-note');
+                if (note) {
+                    note.textContent = appMode === 'simple'
+                        ? 'Mode: Simple — breaks & fouls only (change in Settings)'
+                        : 'Mode: Professional — all stats recorded (change in Settings)';
+                }
+                const esc = document.getElementById('setup-escape-check');
+                const tim = document.getElementById('setup-timing-check');
+                if (esc) esc.classList.toggle('hidden', appMode === 'simple');
+                if (tim) tim.classList.toggle('hidden', appMode === 'simple');
+            }
+
             function potBall(code) {
                 const m = activeMatch;
                 if (!m) return;
@@ -1889,7 +2093,9 @@
                         }
                     } else if (m.redsRemaining > 0) {
                         if (code !== 'R') {
-                            showToast('Red is on! Tap Red or use Foul.', '#b45309');
+                            showToast(isAwaitingBreakOff(m)
+                                ? 'Break off first — tap Break Off, Red, or Foul.'
+                                : 'Red is on! Tap Red or use Foul.', '#b45309');
                             return;
                         }
                     } else if (m.colorsStageIdx < COLOR_SEQ.length) {
@@ -1904,21 +2110,33 @@
                     }
                 }
 
+                // A red tapped before Break Off means the breaker potted a
+                // red on the break-off shot itself.
+                const onBreakOff = isAwaitingBreakOff(m) && code === 'R' && !m.freeBallActive;
                 pushUndo();
                 endShotClock(m.activePlayerIdx);
                 resolvePendingSafety(true);
+                if (onBreakOff) {
+                    m.hasBrokenOff = true;
+                    if (!m.isTeamMode && m.players.length > 2 && !m.turnOrderSetForFrame) {
+                        m.pendingAttackingOrderBreakerIdx = m.activePlayerIdx;
+                    }
+                }
 
                 const p = m.players[m.activePlayerIdx];
                 const isRed = (code === 'R' && !m.freeBallActive);
                 const qty = isRed ? Math.min(multiRed, m.redsRemaining) : 1;
                 const pts = isRed ? qty : (m.freeBallActive ? (m.redsRemaining > 0 ? 1 : BALL_INFO[COLOR_SEQ[m.colorsStageIdx] || 'BK'].pts) : info.pts);
 
-                p.stats.potsMade += qty;
-                if (longActive) p.stats.longMade += 1;
-                if (restActive) p.stats.restMade = (p.stats.restMade || 0) + 1;
-                if (m.currentBreak > 0) {
-                    p.stats.posAttempts += 1;
-                    p.stats.posSuccess += 1;
+                p.stats.ballsPotted = (p.stats.ballsPotted || 0) + qty;
+                if (!isSimpleMatch(m)) {
+                    p.stats.potsMade += qty;
+                    if (longActive) p.stats.longMade += 1;
+                    if (restActive) p.stats.restMade = (p.stats.restMade || 0) + 1;
+                    if (m.currentBreak > 0) {
+                        p.stats.posAttempts += 1;
+                        p.stats.posSuccess += 1;
+                    }
                 }
                 p.stats.totalPoints += pts;
 
@@ -1949,7 +2167,9 @@
                 }
 
                 const label = qty > 1 ? `${qty}x Red` : info.name;
-                addLog(`${p.name} potted ${label} (+${pts})${longActive ? ' [LONG]' : ''}${restActive ? ' [REST]' : ''}`);
+                addLog(onBreakOff
+                    ? `${p.name} broke off and potted ${label} (+${pts})`
+                    : `${p.name} potted ${label} (+${pts})${!isSimpleMatch(m) && longActive ? ' [LONG]' : ''}${!isSimpleMatch(m) && restActive ? ' [REST]' : ''}`);
 
                 longActive = false;
                 restActive = false;
@@ -1967,7 +2187,7 @@
 
             function recordMiss() {
                 const m = activeMatch;
-                if (!m) return;
+                if (!m || isSimpleMatch(m) || isAwaitingBreakOff(m)) return;
                 pushUndo();
                 endShotClock(m.activePlayerIdx);
                 resolvePendingSafety(false);
@@ -1980,7 +2200,7 @@
 
                 addLog(`${p.name} missed${longActive ? ' [LONG]' : ''}${restActive ? ' [REST]' : ''}`);
                 finalizeBreak();
-                switchTurnTo(getNextPlayerIdx(m));
+                passTurnTo(getNextPlayerIdx(m));
 
                 longActive = false;
                 restActive = false;
@@ -1991,7 +2211,7 @@
 
             function recordSafe() {
                 const m = activeMatch;
-                if (!m) return;
+                if (!m || isSimpleMatch(m) || isAwaitingBreakOff(m)) return;
                 pushUndo();
                 endShotClock(m.activePlayerIdx);
                 resolvePendingSafety(false);
@@ -2001,7 +2221,7 @@
                 addLog(`${p.name} played safe`);
                 finalizeBreak();
                 m.pendingSafetyPlayerIdx = pIdx;
-                switchTurnTo(getNextPlayerIdx(m));
+                passTurnTo(getNextPlayerIdx(m));
 
                 longActive = false;
                 restActive = false;
@@ -2010,10 +2230,11 @@
                 renderAll();
             }
 
-            function openFoulModal(contextText, source, snookererIdx) {
+            function openFoulModal(contextText, source, snookererIdx, onBreakOff) {
                 const m = activeMatch;
                 pendingFoulSource = source || 'normal';
                 pendingSnookererIdx = (snookererIdx === undefined ? null : snookererIdx);
+                pendingFoulOnBreakOff = !!onBreakOff;
                 // For a normal foul the shot was taken before this popup opened,
                 // so pause the clock: popup deliberation time is not shot time.
                 // (An escape foul's shot already ended in recordEscape.)
@@ -2031,14 +2252,20 @@
                 // locked to Snooker Escape (already counted in recordEscape,
                 // so it must not be counted again or as something else);
                 // otherwise Long Pot if the LONG toggle was on, else Pot.
-                foulAttempt = pendingFoulSource === 'escape' ? 'escape' : (longActive ? 'long' : 'pot');
+                foulAttempt = pendingFoulSource === 'escape' ? 'escape'
+                    : pendingFoulOnBreakOff ? 'safety'
+                    : (longActive ? 'long' : 'pot');
+                const attemptWrap = document.getElementById('foul-attempt-wrap');
+                if (attemptWrap) attemptWrap.classList.toggle('hidden', isSimpleMatch(m));
                 document.querySelectorAll('.foul-attempt-btn').forEach(b => {
                     b.classList.toggle('active', b.dataset.attempt === foulAttempt);
                     b.disabled = pendingFoulSource === 'escape';
                 });
                 document.getElementById('foul-attempt-note').textContent = pendingFoulSource === 'escape'
                     ? 'Already counted as a failed snooker escape in the stats.'
-                    : 'The foul counts towards that stat — e.g. a foul on a safety counts as a failed safety, a foul on a pot as a missed pot.';
+                    : pendingFoulOnBreakOff
+                        ? 'Foul on the break-off shot. It counts against the selected stat (safety by default).'
+                        : 'The foul counts towards that stat — e.g. a foul on a safety counts as a failed safety, a foul on a pot as a missed pot.';
                 document.getElementById('foul-reds-val').textContent = '0';
                 document.getElementById('foul-free-ball').checked = false;
                 document.querySelectorAll('.foul-pts-btn').forEach(b => b.classList.toggle('active', b.dataset.pts === String(suggested)));
@@ -2051,7 +2278,7 @@
 
             function recordEscape(success, opponentPots) {
                 const m = activeMatch;
-                if (!m) return;
+                if (!m || isSimpleMatch(m) || isAwaitingBreakOff(m)) return;
                 pushUndo();
                 endShotClock(m.activePlayerIdx);
                 // Who laid the snooker? The player whose safety is pending, or
@@ -2080,7 +2307,7 @@
                         ? `${p.name} escaped snooker (Success, but opponent pots)`
                         : `${p.name} escaped snooker (Success)`);
                     finalizeBreak();
-                    switchTurnTo(getNextPlayerIdx(m));
+                    passTurnTo(getNextPlayerIdx(m));
                     closeModal('modal-escape');
                     saveActive();
                     renderAll();
@@ -2125,7 +2352,16 @@
                 // normal fouls are counted here — including a normal foul
                 // where Snooker Escape is selected in this popup.
                 const attempt = pendingFoulSource === 'escape' ? 'escape' : foulAttempt;
-                if (pendingFoulSource !== 'escape') {
+                const onBreakOff = pendingFoulOnBreakOff;
+                if (onBreakOff) {
+                    m.hasBrokenOff = true;
+                    if (!m.isTeamMode && m.players.length > 2 && !m.turnOrderSetForFrame) {
+                        m.pendingAttackingOrderBreakerIdx = m.activePlayerIdx;
+                    }
+                }
+                if (!p.stats) p.stats = createEmptyStats();
+                p.stats.foulsCommitted = (p.stats.foulsCommitted || 0) + 1;
+                if (pendingFoulSource !== 'escape' && !isSimpleMatch(m)) {
                     if (!p.stats) p.stats = createEmptyStats();
                     if (attempt === 'safety') {
                         p.stats.safetyFails = (p.stats.safetyFails || 0) + 1;
@@ -2174,11 +2410,13 @@
                 if (foulNext === 'again_current') actionText = 'play again (current)';
                 else if (foulNext === 'again_original') actionText = 'play again (original)';
 
-                addLog(`FOUL by ${p.name} attempting ${attemptLabel} (${awardText}${foulRedsLost ? `, -${foulRedsLost}R` : ''}${freeBall ? ', Free Ball' : ''}, ${actionText})`);
+                addLog(isSimpleMatch(m)
+                    ? `FOUL${onBreakOff ? ' on break-off' : ''} by ${p.name} (${awardText}${foulRedsLost ? `, -${foulRedsLost}R` : ''}${freeBall ? ', Free Ball' : ''}, ${actionText})`
+                    : `FOUL${onBreakOff ? ' on break-off' : ''} by ${p.name} attempting ${attemptLabel} (${awardText}${foulRedsLost ? `, -${foulRedsLost}R` : ''}${freeBall ? ', Free Ball' : ''}, ${actionText})`);
                 finalizeBreak();
 
                 if (foulNext === 'next') {
-                    switchTurnTo(nextIdx);
+                    passTurnTo(nextIdx);
                 } else {
                     m.onColor = false;
                     // Play again from the same snooker: remember who laid it so
@@ -2191,6 +2429,7 @@
                 m.freeBallActive = freeBall;
                 pendingFoulSource = 'normal';
                 pendingSnookererIdx = null;
+                pendingFoulOnBreakOff = false;
                 longActive = false;
                 restActive = false;
                 multiRed = 1;
@@ -2221,6 +2460,8 @@
                 m.currentBreak = 0;
                 m.currentBreakBalls = [];
                 m.pendingSafetyPlayerIdx = null;
+                m.hasBrokenOff = false;
+                m.pendingAttackingOrderBreakerIdx = null;
                 m.turnOrderSetForFrame = false;
                 m.frameLog = [];
                 // Every frame starts from each player's head start (0 if none,
@@ -2271,6 +2512,29 @@
                 document.getElementById('header-frame').textContent = `FRAME ${m.frameNumber}`;
                 document.getElementById('btn-undo').disabled = !m.undoStack || m.undoStack.length === 0;
 
+                // Mode + frame phase drive the keypad: simple mode hides the
+                // professional action row and keeps a phase bar (Break Off,
+                // then Switch Player, with multi-red on its left).
+                // Professional mode shows Break Off only until the frame's
+                // first action, then the bar is removed entirely.
+                const simple = isSimpleMatch(m);
+                const awaiting = isAwaitingBreakOff(m);
+                document.getElementById('pro-action-row').classList.toggle('hidden', simple);
+                const phaseRow = document.getElementById('phase-row');
+                phaseRow.classList.toggle('hidden', !simple && !awaiting);
+                phaseRow.style.gridTemplateColumns = simple ? '76px minmax(0, 1fr)' : 'minmax(0, 1fr)';
+                document.getElementById('btn-multired-simple').classList.toggle('hidden', !simple);
+                const phaseBtn = document.getElementById('btn-phase-action');
+                phaseBtn.classList.toggle('phase-btn-breakoff', awaiting);
+                phaseBtn.classList.toggle('phase-btn-switch', !awaiting);
+                document.getElementById('phase-action-label').textContent = awaiting ? 'Break Off' : 'Switch Player';
+                document.getElementById('phase-action-sub').textContent = awaiting
+                    ? `▲ 15 REDS • ${m.players[m.activePlayerIdx].name}`
+                    : `→ ${m.players[getNextPlayerIdx(m)].name}`;
+                ['btn-miss', 'btn-safe', 'btn-escape'].forEach(id => {
+                    document.getElementById(id).disabled = awaiting;
+                });
+
                 const sb = document.getElementById('scoreboard');
                 const items = m.isTeamMode ? m.teams : m.players;
                 // Prominent frame (match) score across the top, instead of a
@@ -2315,6 +2579,17 @@
                     card.addEventListener('click', () => {
                         const idx = parseInt(card.dataset.switchIdx, 10);
                         if (Number.isNaN(idx)) return;
+                        // Before break-off, tapping a card just chooses who
+                        // breaks off — no turn is recorded as played.
+                        if (isAwaitingBreakOff(m) && !m.isTeamMode) {
+                            if (idx === m.activePlayerIdx) return;
+                            pushUndo();
+                            m.activePlayerIdx = idx;
+                            m.currentBreakOwnerIdx = idx;
+                            saveActive();
+                            renderAll();
+                            return;
+                        }
                         pushUndo();
                         closeTableTime(m.activePlayerIdx);
                         finalizeBreak();
@@ -2336,8 +2611,11 @@
                 document.getElementById('info-break').textContent = m.currentBreak;
 
                 const activePlayer = m.players[m.activePlayerIdx];
-                document.getElementById('status-text').textContent = `${activePlayer.name} to play${m.onColor ? ' (Colour)' : ''}`;
+                document.getElementById('status-text').textContent = awaiting
+                    ? `${activePlayer.name} to break off`
+                    : `${activePlayer.name} to play${m.onColor ? ' (Colour)' : ''}`;
                 document.getElementById('status-badge').textContent = m.freeBallActive ? 'FREE BALL'
+                    : simple ? 'SIMPLE'
                     : [longActive ? 'LONG ON' : '', restActive ? 'REST ON' : ''].filter(Boolean).join(' + ');
 
                 // Snookers Required / Ahead Banner
@@ -2359,8 +2637,8 @@
                 const logEl = document.getElementById('match-frame-log');
                 if (m.frameLog.length === 0) {
                     logEl.innerHTML = `<div class="log-empty">${(!m.isTeamMode && m.players.length > 2)
-                        ? 'Ready — tap the player who is breaking off, then tap Break Off. You will select the attacking order next.'
-                        : 'Ready — tap Break Off or a Red ball.'}</div>`;
+                        ? 'Ready — tap the player who is breaking off, then tap Break Off (or Red/Foul if they pot or foul on the break). You will select the attacking order next.'
+                        : 'Ready — tap Break Off, or Red/Foul if the breaker pots or fouls on the break.'}</div>`;
                 } else {
                     logEl.innerHTML = m.frameLog.map(item => `
                         <div class="log-item">
@@ -2371,6 +2649,7 @@
 
                 // Action toggle states
                 document.getElementById('btn-multired').textContent = `x${multiRed} R`;
+                document.getElementById('btn-multired-simple').textContent = `x${multiRed} R`;
                 document.getElementById('btn-long').classList.toggle('active', longActive);
                 document.getElementById('btn-rest').classList.toggle('active', restActive);
 
@@ -2400,6 +2679,44 @@
                 const m = activeMatch;
                 if (!m) return;
                 const el = document.getElementById('tab-stats');
+                if (isSimpleMatch(m)) {
+                    el.innerHTML = m.players.map(p => {
+                        const s = p.stats;
+                        const avgB = s.breaks.length
+                            ? (s.breaks.reduce((a, b) => a + b.points, 0) / s.breaks.length).toFixed(1)
+                            : '0.0';
+                        return `
+                        <div class="card">
+                            <div class="card-title">
+                                <span>${escHtml(p.name)}</span>
+                                <span style="color:#fde047;font-size:11px;">HB: ${s.highestBreak}</span>
+                            </div>
+                            <div class="stat-grid">
+                                <div class="stat-box">
+                                    <div class="stat-label">Highest Break</div>
+                                    <div class="stat-val">${s.highestBreak}</div>
+                                    <div class="stat-sub">simple mode</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">Average Break</div>
+                                    <div class="stat-val">${avgB}</div>
+                                    <div class="stat-sub">${s.breaks.length} breaks</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">Balls Potted</div>
+                                    <div class="stat-val">${s.ballsPotted || 0}</div>
+                                    <div class="stat-sub">${s.totalPoints || 0} points scored</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">Fouls</div>
+                                    <div class="stat-val">${s.foulsCommitted || 0}</div>
+                                    <div class="stat-sub">committed</div>
+                                </div>
+                            </div>
+                        </div>`;
+                    }).join('');
+                    return;
+                }
                 el.innerHTML = m.players.map((p, pIdx) => {
                     const s = p.stats;
                     const avgB = s.breaks.length
@@ -2513,14 +2830,18 @@
             /* ================= REVIEW PLAYERS & TREND SVG ================= */
             function buildPlayerTrendSVG(points, metric, averageVal) {
                 const w = 310, h = 92, padX = 26, padY = 18;
+                const validVals = points.map(p => p.val).filter(v => v !== null && v !== undefined && isFinite(v));
                 const maxVal = metric === 'avgBreak'
-                    ? Math.max(10, ...points.map(p => p.val), averageVal || 0)
+                    ? Math.max(10, ...validVals, averageVal || 0)
                     : 100;
-                const coords = points.map((pt, i) => {
-                    const x = points.length === 1 ? w / 2 : padX + (i / (points.length - 1)) * (w - padX * 2);
-                    const y = (h - padY) - (pt.val / Math.max(1, maxVal)) * (h - padY * 2);
-                    return { x, y, ...pt };
-                });
+                const coords = points
+                    .map((pt, i) => ({ pt, i }))
+                    .filter(({ pt }) => pt.val !== null && pt.val !== undefined && isFinite(pt.val))
+                    .map(({ pt, i }) => {
+                        const x = points.length === 1 ? w / 2 : padX + (i / (points.length - 1)) * (w - padX * 2);
+                        const y = (h - padY) - (pt.val / Math.max(1, maxVal)) * (h - padY * 2);
+                        return { x, y, ...pt };
+                    });
 
                 const steps = metric === 'avgBreak' ? [0, Math.round(maxVal / 2), Math.round(maxVal)] : [0, 50, 100];
                 const grid = steps.map(s => {
@@ -2610,6 +2931,27 @@
                         : `<div style="margin-top:7px;border-top:1px solid rgba(255,255,255,0.14);padding-top:6px;font-size:10.5px;color:rgba(255,255,255,0.65);">Frame scores were not recorded for this match.</div>`;
                     const playerStats = players.length ? players.map((player, playerIdx) => {
                         const deleteBtn = `<div style="text-align:right;margin-top:3px;"><button class="delete-record-btn delete-player-match" data-match-idx="${matchIdx}" data-player-idx="${playerIdx}">Delete player record</button></div>`;
+                        if (isSimpleMatch(m)) {
+                            const ss = (player && player.stats) || {};
+                            const sBreaks = Array.isArray(ss.breaks) ? ss.breaks : [];
+                            const sHighest = Math.max(ss.highestBreak || 0, ...sBreaks.map(b => (b && b.points) || 0));
+                            const sAvg = sBreaks.length
+                                ? (sBreaks.reduce((sum, b) => sum + ((b && b.points) || 0), 0) / sBreaks.length).toFixed(1)
+                                : '0.0';
+                            const excludedSimple = player && player.includeInReviewPlayers === false
+                                ? ' • <span style="color:#fca5a5;font-weight:800;">Not counted in Review Players &amp; Trends</span>' : '';
+                            return `
+                            <div>
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                                    <strong style="font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml((player && player.name) || 'Player')}</strong>
+                                    <span style="flex-shrink:0;background:rgba(253,224,71,0.16);border:1px solid rgba(253,224,71,0.55);color:#fde047;font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:10px;">Highest break: ${sHighest}</span>
+                                </div>
+                                <div style="font-size:10.5px;color:rgba(255,255,255,0.88);margin-top:2px;line-height:1.45;">
+                                    Avg break ${sAvg} (${sBreaks.length} break${sBreaks.length === 1 ? '' : 's'}) • Balls potted ${ss.ballsPotted || 0} • Points scored ${ss.totalPoints || 0} • Fouls ${ss.foulsCommitted || 0}${excludedSimple}
+                                </div>
+                                ${deleteBtn}
+                            </div>`;
+                        }
                         if (!player || !player.stats) {
                             return `<div style="font-size:11px;color:rgba(255,255,255,0.7);">${escHtml((player && player.name) || 'Player')}: no stats recorded for this match.${deleteBtn}</div>`;
                         }
@@ -2652,7 +2994,7 @@
                             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">
                                 <label style="font-size:10.5px;color:rgba(255,255,255,0.75);font-weight:800;">Date played</label>
                                 <input type="date" class="match-date-input" data-match-idx="${matchIdx}" value="${playedISO}">
-                                <span style="font-size:10px;color:rgba(255,255,255,0.7);">${(m && m.framesCount) || rawFrames.length || 1} frame(s)${playedISO ? ` • ${escHtml(formatPlayedDate(playedISO))}` : ''}</span>
+                                <span style="font-size:10px;color:rgba(255,255,255,0.7);">${(m && m.framesCount) || rawFrames.length || 1} frame(s)${isSimpleMatch(m) ? ' • Simple mode' : ''}${playedISO ? ` • ${escHtml(formatPlayedDate(playedISO))}` : ''}</span>
                             </div>
                             ${frameScoresHtml}
                             <div style="margin-top:7px;border-top:1px solid rgba(255,255,255,0.14);padding-top:7px;display:flex;flex-direction:column;gap:8px;">
@@ -2721,6 +3063,9 @@
                         if (p.includeInReviewPlayers === false) return;
                         if (!agg[p.name]) agg[p.name] = { total: createEmptyStats(), matches: [] };
                         const a = agg[p.name].total, s = p.stats;
+                        const simpleMatch = isSimpleMatch(m);
+                        a.foulsCommitted += s.foulsCommitted || 0;
+                        if (!simpleMatch) {
                         a.potsMade += s.potsMade || 0;
                         a.potsMissed += s.potsMissed || 0;
                         a.longMade += s.longMade || 0;
@@ -2737,6 +3082,7 @@
                         a.shotsTaken += s.shotsTaken || 0;
                         a.shotTimeMs += s.shotTimeMs || 0;
                         a.tableTimeMs += s.tableTimeMs || 0;
+                        }
                         a.breaks.push(...(s.breaks || []));
                         // Highest break from every source: the stored stat, the
                         // recorded breaks list, and a live break still in progress.
@@ -2760,23 +3106,24 @@
 
                         agg[p.name].matches.push({
                             label,
-                            pot: potDen ? ((s.potsMade || 0) / potDen) * 100 : 0,
-                            long: longDen ? ((s.longMade || 0) / longDen) * 100 : 0,
-                            safety: safeDen ? ((s.safetySuccess || 0) / safeDen) * 100 : 0,
-                            rest: restDen ? ((s.restMade || 0) / restDen) * 100 : 0,
-                            escape: escapeDen ? ((s.escapesSuccess || 0) / escapeDen) * 100 : 0,
-                            positional: s.posAttempts ? ((s.posSuccess || 0) / s.posAttempts) * 100 : 0,
+                            mode: getMatchMode(m),
+                            pot: simpleMatch ? null : (potDen ? ((s.potsMade || 0) / potDen) * 100 : 0),
+                            long: simpleMatch ? null : (longDen ? ((s.longMade || 0) / longDen) * 100 : 0),
+                            safety: simpleMatch ? null : (safeDen ? ((s.safetySuccess || 0) / safeDen) * 100 : 0),
+                            rest: simpleMatch ? null : (restDen ? ((s.restMade || 0) / restDen) * 100 : 0),
+                            escape: simpleMatch ? null : (escapeDen ? ((s.escapesSuccess || 0) / escapeDen) * 100 : 0),
+                            positional: simpleMatch ? null : (s.posAttempts ? ((s.posSuccess || 0) / s.posAttempts) * 100 : 0),
                             avgBreak: avgB,
                             highBreak: matchHighBreak,
                             // Raw counts: average form is weighted by how
                             // many balls/attempts each match involved, not
                             // a plain average of match percentages.
-                            potMade: s.potsMade || 0, potAtt: potDen,
-                            longMade: s.longMade || 0, longAtt: longDen,
-                            safetyMade: s.safetySuccess || 0, safetyAtt: safeDen,
-                            restMade: s.restMade || 0, restAtt: restDen,
-                            escapeMade: s.escapesSuccess || 0, escapeAtt: escapeDen,
-                            posMade: s.posSuccess || 0, posAtt: s.posAttempts || 0,
+                            potMade: simpleMatch ? 0 : (s.potsMade || 0), potAtt: simpleMatch ? 0 : potDen,
+                            longMade: simpleMatch ? 0 : (s.longMade || 0), longAtt: simpleMatch ? 0 : longDen,
+                            safetyMade: simpleMatch ? 0 : (s.safetySuccess || 0), safetyAtt: simpleMatch ? 0 : safeDen,
+                            restMade: simpleMatch ? 0 : (s.restMade || 0), restAtt: simpleMatch ? 0 : restDen,
+                            escapeMade: simpleMatch ? 0 : (s.escapesSuccess || 0), escapeAtt: simpleMatch ? 0 : escapeDen,
+                            posMade: simpleMatch ? 0 : (s.posSuccess || 0), posAtt: simpleMatch ? 0 : (s.posAttempts || 0),
                             breakPoints, breakCount: brks.length
                         });
                     });
@@ -2882,12 +3229,21 @@
                         ? weightedAvg(metricAvgKeys[trendMetric][0], metricAvgKeys[trendMetric][1], metricAvgKeys[trendMetric][2])
                         : null;
 
+                    const careerParts = [];
+                    if (s.potsMade + s.potsMissed > 0) careerParts.push(`Pot ${pct(s.potsMade, s.potsMade + s.potsMissed)} (${s.potsMade}/${s.potsMade + s.potsMissed})`);
+                    if (s.longMade + s.longMissed > 0) careerParts.push(`Long ${pct(s.longMade, s.longMade + s.longMissed)} (${s.longMade}/${s.longMade + s.longMissed})`);
+                    if (s.safetySuccess + s.safetyFails > 0) careerParts.push(`Safe ${pct(s.safetySuccess, s.safetySuccess + s.safetyFails)} (${s.safetySuccess}/${s.safetySuccess + s.safetyFails})`);
+                    if (s.escapesSuccess + s.escapesFail > 0) careerParts.push(`Escape ${pct(s.escapesSuccess, s.escapesSuccess + s.escapesFail)} (${s.escapesSuccess}/${s.escapesSuccess + s.escapesFail})${s.escapesSuccessOpponentPotted ? `, opp. potted after ${s.escapesSuccessOpponentPotted}` : ''}`);
+                    careerParts.push(`Avg break ${avgOverall} (${s.breaks.length} breaks)`);
+                    if (s.foulsCommitted) careerParts.push(`Fouls ${s.foulsCommitted}`);
+                    const careerText = careerParts.join(' • ') + timingText;
+
                     const rows = [...matches].reverse().slice(0, 5).map(m => `
                         <tr>
                             <td><strong>${escHtml(m.label)}</strong></td>
-                            <td>${Math.round(m.pot)}%</td>
-                            <td>${Math.round(m.long)}%</td>
-                            <td>${Math.round(m.safety)}%</td>
+                            <td>${m.pot === null ? '—' : Math.round(m.pot) + '%'}</td>
+                            <td>${m.long === null ? '—' : Math.round(m.long) + '%'}</td>
+                            <td>${m.safety === null ? '—' : Math.round(m.safety) + '%'}</td>
                             <td>${m.avgBreak.toFixed(1)}</td>
                             <td style="color:#ff9d3b;font-weight:800;">${m.highBreak}</td>
                         </tr>`).join('');
@@ -2899,7 +3255,7 @@
                                 <span style="flex-shrink:0;background:rgba(253,224,71,0.16);border:1px solid rgba(253,224,71,0.55);color:#fde047;font-size:11px;font-weight:900;padding:3px 9px;border-radius:11px;">Highest break: ${s.highestBreak}</span>
                             </div>
                             <div style="font-size:10px;color:rgba(255,255,255,0.78);margin-top:3px;line-height:1.5;">
-                                Career average (weighted by attempts): Pot ${pct(s.potsMade, s.potsMade + s.potsMissed)} (${s.potsMade}/${s.potsMade + s.potsMissed}) • Long ${pct(s.longMade, s.longMade + s.longMissed)} (${s.longMade}/${s.longMade + s.longMissed}) • Safe ${pct(s.safetySuccess, s.safetySuccess + s.safetyFails)} (${s.safetySuccess}/${s.safetySuccess + s.safetyFails}) • Escape ${pct(s.escapesSuccess, s.escapesSuccess + s.escapesFail)} (${s.escapesSuccess}/${s.escapesSuccess + s.escapesFail})${s.escapesSuccessOpponentPotted ? `, opp. potted after ${s.escapesSuccessOpponentPotted}` : ''} • Avg break ${avgOverall} (${s.breaks.length} breaks)${timingText}
+                                Career average (weighted by attempts): ${careerText}
                             </div>
                             ${formHtml}
                             ${buildPlayerTrendSVG(series, trendMetric, metricAvg)}
@@ -2966,11 +3322,15 @@
                 const setupPrefs = safeGetItem(KEY_SETUP_PREFS, {});
                 document.getElementById('setup-escape-foul-snookerer').checked = setupPrefs.escapeFoulSnookererOnly !== false;
                 document.getElementById('setup-timing').checked = !!setupPrefs.timingEnabled;
+                appMode = setupPrefs.appMode === 'simple' ? 'simple' : 'professional';
+                updateSettingsModeUI();
+                updateSetupModeUI();
                 setInterval(updateShotClock, 500);
 
                 // Close modal buttons
                 document.querySelectorAll('[data-close]').forEach(btn => {
                     btn.addEventListener('click', () => {
+                        if (btn.dataset.close === 'modal-foul') pendingFoulOnBreakOff = false;
                         closeModal(btn.dataset.close);
                         // Closing a popup mid-match resumes the shot clock
                         // (it pauses while Escape/Foul/Menu popups are open).
@@ -2983,6 +3343,7 @@
                 // Home screen buttons
                 document.getElementById('home-new-match').addEventListener('click', () => {
                     renderSetupNames();
+                    updateSetupModeUI();
                     openModal('modal-new-match');
                 });
                 document.getElementById('home-continue').addEventListener('click', () => {
@@ -2998,7 +3359,21 @@
                     renderReviewPlayers();
                     openModal('modal-review-players');
                 });
-                document.getElementById('home-settings').addEventListener('click', () => openModal('modal-settings'));
+                document.getElementById('home-settings').addEventListener('click', () => {
+                    updateSettingsModeUI();
+                    openModal('modal-settings');
+                });
+                document.querySelectorAll('.app-mode-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        appMode = btn.dataset.mode === 'simple' ? 'simple' : 'professional';
+                        saveSetupPrefs({ appMode });
+                        updateSettingsModeUI();
+                        updateSetupModeUI();
+                        showToast(appMode === 'simple'
+                            ? 'Simple mode — applies to the next new match'
+                            : 'Professional mode — applies to the next new match', '#15803d');
+                    });
+                });
                 document.getElementById('home-instructions').addEventListener('click', () => openModal('modal-instructions'));
 
                 // Setup controls
@@ -3040,8 +3415,8 @@
                     });
                     const isTeamMode = (setupCount === 4 && setupMode === 'teams');
                     const escapeFoulSnookererOnly = document.getElementById('setup-escape-foul-snookerer').checked;
-                    const timingEnabled = document.getElementById('setup-timing').checked;
-                    safeSetItem(KEY_SETUP_PREFS, { escapeFoulSnookererOnly, timingEnabled });
+                    const timingEnabled = appMode !== 'simple' && document.getElementById('setup-timing').checked;
+                    saveSetupPrefs({ escapeFoulSnookererOnly, timingEnabled, appMode });
                     activeMatch = {
                         id: 'match_' + Date.now(),
                         startedAt: formatPlayedDate(todayISODate()),
@@ -3054,6 +3429,7 @@
                             { name: `${players[1].name} & ${players[3].name}`, headstart: players[1].headstart + players[3].headstart, score: players[1].headstart + players[3].headstart, framesWon: 0, pottedBalls: [] }
                         ] : [],
                         players,
+                        mode: appMode,
                         escapeFoulSnookererOnly,
                         timingEnabled,
                         turnOrder: players.map((_, i) => i),
@@ -3067,6 +3443,8 @@
                         currentBreakBalls: [],
                         currentBreakOwnerIdx: 0,
                         pendingSafetyPlayerIdx: null,
+                        hasBrokenOff: false,
+                        pendingAttackingOrderBreakerIdx: null,
                         frameLog: [],
                         completedFrames: [],
                         undoStack: []
@@ -3196,6 +3574,7 @@
                         playedDate,
                         framesCount: frameScores.length || 1,
                         frameScores,
+                        mode: getMatchMode(m),
                         isTeamMode: !!m.isTeamMode,
                         summary: list.map(x => `${x.name} (${x.framesWon})`).join(' vs '),
                         players: m.players
@@ -3224,25 +3603,12 @@
                     showHomeScreen();
                 });
 
-                // Keypad actions
-                document.getElementById('btn-breakoff').addEventListener('click', () => {
+                // Keypad actions: Break Off bar (both modes); afterwards it
+                // becomes Switch Player in Simple and disappears in Professional
+                document.getElementById('btn-phase-action').addEventListener('click', () => {
                     if (!activeMatch) return;
-                    pushUndo();
-                    endShotClock(activeMatch.activePlayerIdx);
-                    restActive = false;
-                    longActive = false;
-                    addLog(`${activeMatch.players[activeMatch.activePlayerIdx].name} broke off`);
-                    if (!activeMatch.isTeamMode && activeMatch.players.length > 2) {
-                        // Choose this frame's attacking order before the turn
-                        // passes; the picker applies it and switches turn.
-                        saveActive();
-                        renderAll();
-                        openTurnOrderModal(activeMatch.activePlayerIdx);
-                    } else {
-                        switchTurnTo(getNextPlayerIdx(activeMatch));
-                        saveActive();
-                        renderAll();
-                    }
+                    if (isAwaitingBreakOff(activeMatch)) recordBreakOff();
+                    else if (isSimpleMatch(activeMatch)) recordSwitchPlayer();
                 });
 
                 // Attacking-order picker
@@ -3264,9 +3630,11 @@
                 document.getElementById('escape-success-opp-pots').addEventListener('click', () => recordEscape(true, true));
                 document.getElementById('escape-fail').addEventListener('click', () => recordEscape(false, false));
 
-                document.getElementById('btn-multired').addEventListener('click', () => {
-                    multiRed = multiRed >= 3 ? 1 : multiRed + 1;
-                    renderMatchTab();
+                ['btn-multired', 'btn-multired-simple'].forEach(id => {
+                    document.getElementById(id).addEventListener('click', () => {
+                        multiRed = multiRed >= 3 ? 1 : multiRed + 1;
+                        renderMatchTab();
+                    });
                 });
                 document.getElementById('btn-long').addEventListener('click', () => {
                     longActive = !longActive;
@@ -3307,7 +3675,13 @@
                 });
 
                 // Foul modal
-                document.getElementById('btn-foul').addEventListener('click', () => openFoulModal('', 'normal', null));
+                document.getElementById('btn-foul').addEventListener('click', () => {
+                    if (!activeMatch) return;
+                    const onBreakOff = isAwaitingBreakOff(activeMatch);
+                    openFoulModal(
+                        onBreakOff ? `Foul on the break-off by ${activeMatch.players[activeMatch.activePlayerIdx].name}.` : '',
+                        'normal', null, onBreakOff);
+                });
                 document.querySelectorAll('.foul-pts-btn').forEach(btn => {
                     btn.addEventListener('click', () => {
                         foulPts = parseInt(btn.dataset.pts, 10);
@@ -3369,12 +3743,12 @@
                     a.click();
                 });
                 document.getElementById('btn-export-csv').addEventListener('click', () => {
-                    const rows = [['Match', 'Player', 'Pots Made', 'Pots Missed', 'Long Made', 'Long Missed', 'Safety Success', 'Safety Fails', 'Highest Break', 'Shots Timed', 'Avg Shot Time (s)', 'Time on Table (s)', 'Escapes Made', 'Escapes Failed', 'Escapes Opp Potted']];
+                    const rows = [['Match', 'Player', 'Pots Made', 'Pots Missed', 'Long Made', 'Long Missed', 'Safety Success', 'Safety Fails', 'Highest Break', 'Shots Timed', 'Avg Shot Time (s)', 'Time on Table (s)', 'Escapes Made', 'Escapes Failed', 'Escapes Opp Potted', 'Mode', 'Fouls Committed']];
                     matchHistory.forEach(m => {
                         (m.players || []).forEach(p => {
                             const s = p.stats || createEmptyStats();
                             const avgShotSec = s.shotsTaken ? ((s.shotTimeMs || 0) / s.shotsTaken / 1000).toFixed(1) : '';
-                            rows.push([getMatchPlayedDateISO(m) || m.startedAt || '', p.name, s.potsMade, s.potsMissed, s.longMade, s.longMissed, s.safetySuccess, s.safetyFails, s.highestBreak, s.shotsTaken || 0, avgShotSec, Math.round((s.tableTimeMs || 0) / 1000), s.escapesSuccess || 0, s.escapesFail || 0, s.escapesSuccessOpponentPotted || 0]);
+                            rows.push([getMatchPlayedDateISO(m) || m.startedAt || '', p.name, s.potsMade, s.potsMissed, s.longMade, s.longMissed, s.safetySuccess, s.safetyFails, s.highestBreak, s.shotsTaken || 0, avgShotSec, Math.round((s.tableTimeMs || 0) / 1000), s.escapesSuccess || 0, s.escapesFail || 0, s.escapesSuccessOpponentPotted || 0, getMatchMode(m), s.foulsCommitted || 0]);
                         });
                     });
                     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
